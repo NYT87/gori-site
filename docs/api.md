@@ -139,7 +139,7 @@ Provider error bodies are never forwarded to clients. Error codes are stable ide
 
 Deployments with storage can manage workspaces, API keys, provider credentials and history over HTTP, for the dashboard and for scripts. It is off unless `GORI_ADMIN_KEY` is set; with it unset (or without storage) every `/v1/admin/*` path answers `404 {"error":"not_found"}`.
 
-Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate from the tool-call key: `GORI_API_KEY` and workspace keys do not work here, and the admin key does not work on `/v1/tools`. Missing or wrong tokens return `401 {"error":"unauthorized"}`. Responses are JSON with `Cache-Control: no-store`. Writes need `Content-Type: application/json` (415 otherwise) and valid JSON (400 `invalid_json`). There are no CORS headers: serve the dashboard from the same origin.
+Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate from the tool-call key: `GORI_API_KEY` and workspace keys do not work here, and the admin key does not work on `/v1/tools`. Missing or wrong tokens return `401 {"error":"unauthorized"}`. Responses are JSON with `Cache-Control: no-store`. Writes need `Content-Type: application/json` (415 otherwise), valid JSON (400 `invalid_json`), and at most 4096 bytes (413 `payload_too_large`). There are no CORS headers: serve the dashboard from the same origin.
 
 | Method and path | Body | Result |
 | --- | --- | --- |
