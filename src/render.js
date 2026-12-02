@@ -190,7 +190,7 @@ ${body}
 <footer class="ds-footer">
   <div class="ds-container ds-footer__top">
     <a class="ds-brand" href="${root}index.html" aria-label="Gori home"><span class="ds-brand__name">Gori <span class="ko" lang="ko">고리</span></span></a>
-    <p class="ds-footer__credit">© 2026 <a class="ds-footer__link ds-footer__link--inline" href="${COMPANY_URL}">NYT87</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}privacy.html" data-i18n="nav.privacy">Privacy</a></p>
+    <p class="ds-footer__credit">© 2026 <a class="ds-footer__link ds-footer__link--inline" href="${COMPANY_URL}">NYT87</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}privacy.html" data-i18n="nav.privacy">Privacy</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}terms.html" data-i18n="nav.terms">Terms</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}refunds.html" data-i18n="nav.refunds">Refunds</a></p>
   </div>
 </footer>
 <div class="ds-sr-only" id="announce" role="status" aria-live="polite"></div>

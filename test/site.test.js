@@ -170,7 +170,7 @@ test('links are not underlined anywhere in the stylesheet', async () => {
 test('the footer centres the copyright and has no email link', () => {
   const html = layout({ title: 'T', description: 'd', root: '', page: 'home', body: '', path: '' });
   const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
-  assert.match(footer, /<p class="ds-footer__credit">© 2026 <a [^>]*>NYT87<\/a> · <a [^>]*privacy\.html[^>]*>Privacy<\/a><\/p>/);
+  assert.match(footer, /<p class="ds-footer__credit">© 2026 <a [^>]*>NYT87<\/a> · <a [^>]*privacy\.html[^>]*>Privacy<\/a> · <a [^>]*terms\.html[^>]*>Terms<\/a> · <a [^>]*refunds\.html[^>]*>Refunds<\/a><\/p>/);
   assert.doesNotMatch(footer, /mailto:/);
   assert.doesNotMatch(footer, /ds-footer__row|Coming soon/);
 });
@@ -221,6 +221,8 @@ test('pages make no third-party requests, and the self-hosted fonts ship with th
       const loads = [...html.matchAll(/<(?:link|script|img)\b[^>]*(?:href|src)="(https?:\/\/[^"]+)"[^>]*>/g)].filter(m => !m[0].includes('rel="canonical"')).map(m => m[1]);
       assert.deepEqual(loads, [], `${page} loads ${loads.join(', ')}`);
       assert.match(html, /href="[^"]*privacy\.html"/, `${page} has no privacy link`);
+      assert.match(html, /href="[^"]*terms\.html"/, `${page} has no terms link`);
+      assert.match(html, /href="[^"]*refunds\.html"/, `${page} has no refunds link`);
     }
     const css = await readFile(join(out, 'assets/fonts.css'), 'utf8');
     const files = [...css.matchAll(/url\(fonts\/([^)]+)\)/g)].map(m => m[1]);
@@ -229,4 +231,53 @@ test('pages make no third-party requests, and the self-hosted fonts ship with th
     assert.doesNotMatch(css, /\.woff\)/);
     for (const licence of ['ibm-plex-sans.txt', 'ibm-plex-sans-kr.txt', 'jetbrains-mono.txt', 'icons-third-party.md', 'nyt87-design-system.txt']) await stat(join(out, 'assets/licenses', licence));
   } finally { await rm(out, { recursive: true, force: true }); }
+});
+
+// Legal pages: every English string has a Korean one that keeps its links and numbers.
+const LEGAL_PAGES = ['privacy', 'terms'];
+const pageStrings = async page => {
+  const html = await readFile(new URL(`../src/pages/${page}.html`, import.meta.url), 'utf8');
+  return [...html.matchAll(/<(\w+)[^>]*data-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)].map(([, , key, en]) => ({ key, en }));
+};
+const koString = (client, key) => client.match(new RegExp(`'${key.replace(/\./g, '\\.')}':\\s*'((?:[^'\\\\]|\\\\.)*)'`))?.[1];
+const clientText = () => readFile(new URL('../src/client.js', import.meta.url), 'utf8');
+
+test('every data-i18n key on the legal pages has a Korean string', async () => {
+  const client = await clientText();
+  for (const page of LEGAL_PAGES) {
+    for (const { key } of await pageStrings(page)) assert.ok(koString(client, key) !== undefined, `${page}: ${key} has no Korean string`);
+  }
+});
+
+test('the Korean legal strings keep every link of the English', async () => {
+  const client = await clientText();
+  const links = text => (text.match(/<a /g) ?? []).length;
+  for (const page of LEGAL_PAGES) {
+    for (const { key, en } of await pageStrings(page)) {
+      const ko = koString(client, key);
+      if (ko !== undefined) assert.equal(links(ko), links(en), `${page}: ${key}`);
+    }
+  }
+});
+
+test('the terms say they are not in effect yet and invent no seller details', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'gori-site-'));
+  try {
+    await build(out);
+    const html = await readFile(join(out, 'terms.html'), 'utf8');
+    for (const text of ['take effect when Gori Cloud opens', 'To be published before Gori Cloud opens', 'nyt87@proton.me', 'href="refunds.html"']) assert.ok(html.includes(text), text);
+    assert.doesNotMatch(html, /\d{3}-\d{2}-\d{5}/, 'no registration-number shape');
+    assert.doesNotMatch(html, /₩|\$\d|KRW/, 'no price');
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
+test('privacy and pricing point at the terms instead of promising them', async () => {
+  const privacy = await readFile(new URL('../src/pages/privacy.html', import.meta.url), 'utf8');
+  const pricing = await readFile(new URL('../src/pages/pricing.html', import.meta.url), 'utf8');
+  assert.ok(privacy.includes('href="terms.html"'));
+  assert.ok(!privacy.includes('will publish its own privacy policy and terms'));
+  assert.ok(pricing.includes('href="terms.html"'));
+  assert.ok(!pricing.includes('Service terms TBA'));
 });

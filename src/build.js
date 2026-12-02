@@ -50,6 +50,8 @@ export async function build(outDir = join(repoRoot, '_site')) {
       description: 'Gori is free to self-host under AGPL-3.0. Gori Cloud is coming soon; support is available for teams.' },
     { src: 'privacy.html', out: 'privacy.html', page: 'privacy', title: 'Privacy',
       description: 'What the Gori website collects: nothing. No cookies, analytics, or trackers.' },
+    { src: 'terms.html', out: 'terms.html', page: 'terms', title: 'Terms',
+      description: 'Terms of service for Gori Cloud and the Gori website, taking effect when Gori Cloud opens.' },
   ];
   for (const p of pages) {
     const body = fill(await readFile(join(here, 'pages', p.src), 'utf8'), '');
