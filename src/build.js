@@ -52,6 +52,8 @@ export async function build(outDir = join(repoRoot, '_site')) {
       description: 'What the Gori website collects: nothing. No cookies, analytics, or trackers.' },
     { src: 'terms.html', out: 'terms.html', page: 'terms', title: 'Terms',
       description: 'Terms of service for Gori Cloud and the Gori website, taking effect when Gori Cloud opens.' },
+    { src: 'refunds.html', out: 'refunds.html', page: 'refunds', title: 'Refunds',
+      description: 'How refunds work for Gori Cloud subscriptions, taking effect when Gori Cloud opens.' },
   ];
   for (const p of pages) {
     const body = fill(await readFile(join(here, 'pages', p.src), 'utf8'), '');

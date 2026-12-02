@@ -234,7 +234,7 @@ test('pages make no third-party requests, and the self-hosted fonts ship with th
 });
 
 // Legal pages: every English string has a Korean one that keeps its links and numbers.
-const LEGAL_PAGES = ['privacy', 'terms'];
+const LEGAL_PAGES = ['privacy', 'terms', 'refunds'];
 const pageStrings = async page => {
   const html = await readFile(new URL(`../src/pages/${page}.html`, import.meta.url), 'utf8');
   return [...html.matchAll(/<(\w+)[^>]*data-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)].map(([, , key, en]) => ({ key, en }));
@@ -280,4 +280,24 @@ test('privacy and pricing point at the terms instead of promising them', async (
   assert.ok(!privacy.includes('will publish its own privacy policy and terms'));
   assert.ok(pricing.includes('href="terms.html"'));
   assert.ok(!pricing.includes('Service terms TBA'));
+});
+
+test('the refund policy states the statutory numbers and links to the terms', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'gori-site-'));
+  try {
+    await build(out);
+    const html = await readFile(join(out, 'refunds.html'), 'utf8');
+    for (const text of ['take effect when Gori Cloud opens', '7 days', '10%', '3 business days', 'href="terms.html"']) assert.ok(html.includes(text), text);
+    assert.doesNotMatch(html, /₩|\$\d|KRW/, 'no price');
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
+test('the Korean refund strings carry the same numbers', async () => {
+  const client = await clientText();
+  for (const { key, en } of await pageStrings('refunds')) {
+    const ko = koString(client, key) ?? '';
+    for (const number of en.replace(/<[^>]*>/g, '').match(/\d+%?/g) ?? []) assert.ok(ko.includes(number), `${key}: ${number}`);
+  }
 });
