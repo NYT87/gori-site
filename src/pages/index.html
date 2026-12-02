@@ -1,6 +1,6 @@
-<div class="wrap"><div class="brand-banner" aria-label="Gori — Korean services, connected to your agents"><div><div class="wordmark">Gori <span lang="ko">고리</span></div><p class="banner-title">Korean services.<br>Connected to your agents.</p><p class="banner-ko" lang="ko">AI 에이전트를 현실 세계와 잇는 고리.</p></div><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="none" stroke="var(--fg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="250.81767632271192 301.59289474462014" transform="rotate(-14.695773755934905 50 50)"/><circle cx="50" cy="50" r="48" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="33.17521842190821 301.59289474462014" transform="rotate(-64.8 50 50)"/></svg></div></div>
+<div class="ds-container"><div class="brand-banner"><div><div class="wordmark">Gori <span lang="ko">고리</span></div><p class="banner-title">Korean services.<br>Connected to your agents.</p><p class="banner-ko" lang="ko">AI 에이전트를 현실 세계와 잇는 고리.</p></div><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="none" stroke="var(--fg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="250.81767632271192 301.59289474462014" transform="rotate(-14.695773755934905 50 50)"/><circle cx="50" cy="50" r="48" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="33.17521842190821 301.59289474462014" transform="rotate(-64.8 50 50)"/></svg></div></div>
 <section class="hero">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="hero-copy">
       <div class="eyebrow" data-i18n="hero.eyebrow">Open source · AGPL-3.0</div>
       <h1 data-i18n="hero.title">Korean services.<br>Connected to your agents.</h1>
@@ -20,7 +20,7 @@
           <button type="button" role="tab" data-tab="kakao" aria-selected="true" aria-controls="term-code">kakao.search_places</button>
           <button type="button" role="tab" data-tab="naver" aria-selected="false" aria-controls="term-code">naver.search_news</button>
         </div>
-        <button class="icon-btn copy" type="button" data-copy-from="term-code" aria-label="Copy example">{{icon.copy}}</button>
+        <button class="ds-btn ds-btn--ghost ds-btn--icon-only ds-btn--sm copy" type="button" data-copy-from="term-code" aria-label="Copy example">{{icon.copy}}</button>
       </div>
 <pre id="term-code" role="tabpanel" tabindex="0"><span class="t-c"># Call a tool from any agent or app</span>
 <span class="t-g">curl</span> localhost:3000/v1/tools/<span class="t-k">kakao.search_places</span>/execute \
@@ -32,25 +32,25 @@
 </section>
 
 <section id="agents" aria-labelledby="agents-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="home.agents.eyebrow">Built for agents</div>
       <h2 class="h2" id="agents-h" data-i18n="home.agents.title">Made for agents to call. Simple enough for any script.</h2>
       <p class="lede" data-i18n="home.agents.lede">Every tool has a stable ID, a JSON Schema, and readable error codes, so a model can find the right tool, call it, and recover on its own.</p>
     </div>
     <div class="agent-grid">
-      <a class="agent-card" href="{{root}}agents.html">
-        <div class="feature-top"><h3 data-i18n="home.agents.mcp.t">MCP server</h3><span class="status ok" data-i18n="st.ok">Coming soon</span></div>
+      <a class="agent-card ds-card" href="{{root}}agents.html">
+        <div class="feature-top"><h3 data-i18n="home.agents.mcp.t">MCP server</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
         <p data-i18n="home.agents.mcp.d">Point Claude Code, Cursor, or any MCP client at your Gori URL. Tools show up in the agent, no code needed.</p>
         <code>claude mcp add --transport http gori …/mcp</code>
       </a>
-      <a class="agent-card" href="{{root}}agents.html">
-        <div class="feature-top"><h3 data-i18n="home.agents.tools.t">Tool calling</h3><span class="status ok" data-i18n="st.ok">Coming soon</span></div>
+      <a class="agent-card ds-card" href="{{root}}agents.html">
+        <div class="feature-top"><h3 data-i18n="home.agents.tools.t">Tool calling</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
         <p data-i18n="home.agents.tools.d">The catalog's JSON Schemas drop straight into Claude or OpenAI tool definitions. Forward each call to Gori.</p>
         <code>GET /v1/tools → tools: [...]</code>
       </a>
-      <a class="agent-card" href="{{root}}docs/api.html">
-        <div class="feature-top"><h3 data-i18n="home.agents.api.t">Plain HTTP API</h3><span class="status ok" data-i18n="st.ok">Coming soon</span></div>
+      <a class="agent-card ds-card" href="{{root}}docs/api.html">
+        <div class="feature-top"><h3 data-i18n="home.agents.api.t">Plain HTTP API</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
         <p data-i18n="home.agents.api.d">No agent? Scripts, backends, and cron jobs call the same routes with any HTTP client.</p>
         <code>POST /v1/tools/{id}/execute</code>
       </a>
@@ -60,7 +60,7 @@
 </section>
 
 <section class="name" aria-labelledby="name-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="ring" aria-hidden="true">
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="232.9 282.7" transform="rotate(-11.7 50 50)"/><circle cx="50" cy="50" r="45" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="31.1 282.7" transform="rotate(-64.8 50 50)"/></svg>
     </div>
@@ -75,7 +75,7 @@
 </section>
 
 <section id="how" aria-labelledby="how-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="how.eyebrow">How it works</div>
       <h2 class="h2" id="how-h" data-i18n="how.title">From clone to first tool call in three steps.</h2>
@@ -106,7 +106,7 @@ POST /v1/tools/{id}/execute</div>
 </section>
 
 <section aria-labelledby="feat-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="feat.eyebrow">What's inside</div>
       <h2 class="h2" id="feat-h" data-i18n="feat.title">What ships today, and what's next.</h2>
@@ -114,19 +114,19 @@ POST /v1/tools/{id}/execute</div>
     </div>
     <div class="features">
       <div class="feature">
-        <div class="feature-top"><h3>Gori Core</h3><span class="status ok" data-i18n="st.ok">Coming soon</span></div>
+        <div class="feature-top"><h3>Gori Core</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
         <p data-i18n="feat.core">Discover tools, validate inputs, authorize requests, and call provider APIs. Stable tool IDs and snake_case error codes.</p>
       </div>
       <div class="feature">
-        <div class="feature-top"><h3 data-i18n="feat.infra.t">Runs on your infrastructure</h3><span class="status ok" data-i18n="st.ok">Coming soon</span></div>
+        <div class="feature-top"><h3 data-i18n="feat.infra.t">Runs on your infrastructure</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
         <p data-i18n="feat.infra">One shared core for Docker and Cloudflare Workers. SQLite, PostgreSQL, and D1 storage adapters.</p>
       </div>
       <div class="feature">
-        <div class="feature-top"><h3>Gori Vault</h3><span class="status planned" data-i18n="st.plan">Planned</span></div>
+        <div class="feature-top"><h3>Gori Vault</h3><span class="ds-badge"><span class="ds-badge__dot"></span><span data-i18n="st.plan">Planned</span></span></div>
         <p data-i18n="feat.vault">Encrypted credentials and OAuth connections with refresh and revocation. Today, each workspace's provider credentials are encrypted at rest, and a workspace can connect several Google accounts that agents use through read-only Gmail tools; more providers are planned.</p>
       </div>
       <div class="feature">
-        <div class="feature-top"><h3>Gori Hub</h3><span class="status planned" data-i18n="st.plan">Planned</span></div>
+        <div class="feature-top"><h3>Gori Hub</h3><span class="ds-badge"><span class="ds-badge__dot"></span><span data-i18n="st.plan">Planned</span></span></div>
         <p data-i18n="feat.hub">Versioned connectors, tool schemas, setup guides, and compatibility notes in one place.</p>
       </div>
     </div>
@@ -134,21 +134,21 @@ POST /v1/tools/{id}/execute</div>
 </section>
 
 <section id="providers" aria-labelledby="prov-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="prov.eyebrow">Providers</div>
       <h2 class="h2" id="prov-h" data-i18n="prov.title">Start with the services Korea already uses.</h2>
     </div>
     <div class="providers">
-      <div class="provider">
+      <div class="provider ds-card">
         <h3>Naver <small lang="ko">네이버</small></h3>
         <div class="tool"><code>naver.search_news</code><span data-i18n="prov.naver">Search Korean news articles.</span></div>
       </div>
-      <div class="provider">
+      <div class="provider ds-card">
         <h3>Kakao <small lang="ko">카카오</small></h3>
         <div class="tool"><code>kakao.search_places</code><span data-i18n="prov.kakao">Search places by keyword.</span></div>
       </div>
-      <div class="provider more">
+      <div class="provider more ds-card">
         <h3 data-i18n="prov.more.t">More coming</h3>
         <p data-i18n="prov.more">Connectors are added one tested tool at a time. Tell us which service you need next.</p>
         <a href="{{repo}}/issues/new" data-i18n="prov.more.link">Open an issue</a>
@@ -158,7 +158,7 @@ POST /v1/tools/{id}/execute</div>
 </section>
 
 <section id="pricing" aria-labelledby="price-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="price.eyebrow">Pricing</div>
       <h2 class="h2" id="price-h" data-i18n="price.title">Free to self-host. A managed cloud is on the way.</h2>
@@ -170,23 +170,23 @@ POST /v1/tools/{id}/execute</div>
 </section>
 
 <section id="deploy" class="deploy" aria-labelledby="deploy-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head" style="margin-bottom:0">
       <div class="eyebrow" data-i18n="deploy.eyebrow">Deploy</div>
       <h2 class="h2" id="deploy-h" data-i18n="deploy.title">Pick your runtime. Same core on both.</h2>
     </div>
     <div class="deploy-grid">
-      <div class="cmd">
-        <div class="cmd-head"><span>Docker Compose</span>
-          <button class="icon-btn copy" type="button" data-copy-from="cmd-docker" aria-label="Copy Docker commands">{{icon.copy}}</button></div>
+      <div class="ds-code">
+        <div class="ds-code__bar"><span>Docker Compose</span>
+          <button class="ds-btn ds-btn--ghost ds-btn--icon-only ds-btn--sm copy" type="button" data-copy-from="cmd-docker" aria-label="Copy Docker commands">{{icon.copy}}</button></div>
 <pre id="cmd-docker">git clone {{repo}}.git &amp;&amp; cd gori
 cp .env.example .env
 docker compose up --build -d
 curl localhost:3000/ready</pre>
       </div>
-      <div class="cmd">
-        <div class="cmd-head"><span>Cloudflare Workers</span>
-          <button class="icon-btn copy" type="button" data-copy-from="cmd-cf" aria-label="Copy Cloudflare commands">{{icon.copy}}</button></div>
+      <div class="ds-code">
+        <div class="ds-code__bar"><span>Cloudflare Workers</span>
+          <button class="ds-btn ds-btn--ghost ds-btn--icon-only ds-btn--sm copy" type="button" data-copy-from="cmd-cf" aria-label="Copy Cloudflare commands">{{icon.copy}}</button></div>
 <pre id="cmd-cf">npx wrangler secret put GORI_API_KEY
 npx wrangler secret put KAKAO_REST_API_KEY
 npx wrangler deploy</pre>

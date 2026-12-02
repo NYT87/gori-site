@@ -1,5 +1,5 @@
 <section class="page-hero" aria-labelledby="agents-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="eyebrow" data-i18n="agents.eyebrow">For agents</div>
     <h1 id="agents-h" data-i18n="agents.title">Korean services, as tools your agent can call.</h1>
     <p class="lede" data-i18n="agents.lede">Gori turns Naver, Kakao, and more into typed tools with JSON Schemas and stable error codes. Your agent discovers them, calls them, and reads the results, with no glue code per provider.</p>
@@ -11,7 +11,7 @@
 </section>
 
 <section aria-labelledby="loop-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="agents.loop.eyebrow">The loop</div>
       <h2 class="h2" id="loop-h" data-i18n="agents.loop.title">How an agent uses Gori</h2>
@@ -47,18 +47,18 @@
 </section>
 
 <section aria-labelledby="paths-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="agents.paths.eyebrow">Connect</div>
       <h2 class="h2" id="paths-h" data-i18n="agents.paths.title">Two ways to connect your agent</h2>
     </div>
     <div class="paths">
       <article class="path">
-        <div class="feature-top"><h3 data-i18n="agents.http.t">Tool calling over HTTP</h3><span class="status ok" data-i18n="st.ok">Coming soon</span></div>
+        <div class="feature-top"><h3 data-i18n="agents.http.t">Tool calling over HTTP</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
         <p data-i18n="agents.http.d">Works today with Claude, OpenAI, or any model with tool use. Map each catalog tool to a tool definition and forward calls to the execute route.</p>
-        <div class="cmd">
-          <div class="cmd-head"><span>agent.js</span>
-            <button class="icon-btn copy" type="button" data-copy-from="code-http" aria-label="Copy example">{{icon.copy}}</button></div>
+        <div class="ds-code">
+          <div class="ds-code__bar"><span>agent.js</span>
+            <button class="ds-btn ds-btn--ghost ds-btn--icon-only ds-btn--sm copy" type="button" data-copy-from="code-http" aria-label="Copy example">{{icon.copy}}</button></div>
 <pre id="code-http">const { tools: catalog } = await (await fetch(`${GORI}/v1/tools`, { headers })).json();
 
 const tools = catalog.map((tool) =&gt; betaTool({
@@ -79,11 +79,11 @@ const message = await client.beta.messages.toolRunner({
         <a class="more-link" href="{{root}}docs/agents.html#tool-calling-over-http"><span data-i18n="agents.http.more">Full example with setup</span>{{icon.arrow}}</a>
       </article>
       <article class="path">
-        <div class="feature-top"><h3 data-i18n="agents.mcp.t">MCP server</h3><span class="status ok" data-i18n="st.ok">Coming soon</span></div>
+        <div class="feature-top"><h3 data-i18n="agents.mcp.t">MCP server</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
         <p data-i18n="agents.mcp.d">Connect Claude Code, Cursor, or any MCP client to your Gori URL with your Gori key. Tools appear in the agent with no code. Runs on Docker and Cloudflare Workers.</p>
-        <div class="cmd">
-          <div class="cmd-head"><span data-i18n="agents.mcp.preview">Setup</span>
-            <button class="icon-btn copy" type="button" data-copy-from="code-mcp" aria-label="Copy command">{{icon.copy}}</button></div>
+        <div class="ds-code">
+          <div class="ds-code__bar"><span data-i18n="agents.mcp.preview">Setup</span>
+            <button class="ds-btn ds-btn--ghost ds-btn--icon-only ds-btn--sm copy" type="button" data-copy-from="code-mcp" aria-label="Copy command">{{icon.copy}}</button></div>
 <pre id="code-mcp">claude mcp add --transport http gori \
   https://&lt;your-gori&gt;/mcp \
   --header "Authorization: Bearer &lt;key&gt;"</pre>
@@ -95,7 +95,7 @@ const message = await client.beta.messages.toolRunner({
 </section>
 
 <section aria-labelledby="errors-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="agents.err.eyebrow">Recovery</div>
       <h2 class="h2" id="errors-h" data-i18n="agents.err.title">Errors your model can act on</h2>
@@ -122,13 +122,13 @@ const message = await client.beta.messages.toolRunner({
 </section>
 
 <section aria-labelledby="noagent-h">
-  <div class="wrap head" style="margin-bottom:0">
+  <div class="ds-container head" style="margin-bottom:0">
     <div class="eyebrow" data-i18n="agents.api.eyebrow">No agent?</div>
     <h2 class="h2" id="noagent-h" data-i18n="agents.api.title">It's a plain HTTP API too.</h2>
     <p class="lede" data-i18n="agents.api.lede">Agents are who Gori is built for, but scripts, backends, and cron jobs can call the same routes with any HTTP client.</p>
-    <div class="cmd" style="max-width:760px">
-      <div class="cmd-head"><span>curl</span>
-        <button class="icon-btn copy" type="button" data-copy-from="code-curl" aria-label="Copy command">{{icon.copy}}</button></div>
+    <div class="ds-code" style="max-width:760px">
+      <div class="ds-code__bar"><span>curl</span>
+        <button class="ds-btn ds-btn--ghost ds-btn--icon-only ds-btn--sm copy" type="button" data-copy-from="code-curl" aria-label="Copy command">{{icon.copy}}</button></div>
 <pre id="code-curl">curl localhost:3000/v1/tools/kakao.search_places/execute \
   -H "Authorization: Bearer $GORI_API_KEY" \
   -H 'Content-Type: application/json' -d '{"query":"성수 카페"}'</pre>

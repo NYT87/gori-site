@@ -36,7 +36,7 @@ test('renderDoc takes the title from the first h1 and outlines h2 headings with 
   assert.deepEqual(outline.map(o => o.id), ['error-codes']);
   assert.match(html, /<h2 id="error-codes">/);
   assert.match(html, /href="operations.html"/);
-  assert.match(html, /<div class="table-wrap"><table>/);
+  assert.match(html, /<div class="ds-table-wrap"><table class="ds-table ds-table--wrap">/);
 });
 
 test('slugify keeps Korean text and drops punctuation', () => {
@@ -170,8 +170,9 @@ test('links are not underlined anywhere in the stylesheet', async () => {
 test('the footer centres the copyright and has no email link', () => {
   const html = layout({ title: 'T', description: 'd', root: '', page: 'home', body: '', path: '' });
   const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
-  assert.match(footer, /<p class="ds-footer__credit">© 2026 <a [^>]*>NYT87<\/a><\/p>/);
+  assert.match(footer, /<p class="ds-footer__credit">© 2026 <a [^>]*>NYT87<\/a> · <a [^>]*privacy\.html[^>]*>Privacy<\/a><\/p>/);
   assert.doesNotMatch(footer, /mailto:/);
+  assert.doesNotMatch(footer, /ds-footer__row|Coming soon/);
 });
 
 test('the support plan offers an Email us button instead of showing the address', () => {
@@ -187,12 +188,12 @@ import { icon } from '@nyt87/icons';
 import { ICON } from '../src/render.js';
 
 test('the site icons are the shared @nyt87/icons ones', () => {
-  assert.equal(ICON.check, icon('check', { class: 'i' }));
-  assert.equal(ICON.later, icon('clock', { class: 'i' }));
-  assert.equal(ICON.copy, icon('copy', { class: 'i' }));
-  assert.equal(ICON.arrow, icon('arrow-right', { class: 'i' }));
-  assert.equal(ICON.plus, icon('plus', { class: 'i' }));
-  assert.match(ICON.check, /class="ds-icon i"/);
+  assert.equal(ICON.check, icon('check'));
+  assert.equal(ICON.later, icon('clock'));
+  assert.equal(ICON.copy, icon('copy'));
+  assert.equal(ICON.arrow, icon('arrow-right'));
+  assert.equal(ICON.plus, icon('plus'));
+  assert.match(ICON.check, /class="ds-icon"/);
 });
 
 test('the theme toggle ships both icons from the package and the script only toggles them', async () => {
@@ -207,4 +208,25 @@ test('the theme toggle ships both icons from the package and the script only tog
   // SVG elements have no `hidden` property (only HTML elements do), so assigning it silently does nothing.
   assert.match(client, /svg\.toggleAttribute\('hidden'/);
   assert.doesNotMatch(client, /svg\.hidden\s*=/);
+});
+
+test('pages make no third-party requests, and the self-hosted fonts ship with their licences', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'gori-site-'));
+  try {
+    const { pages } = await build(out);
+    assert.ok(pages.includes('privacy.html'));
+    for (const page of pages) {
+      const html = await readFile(join(out, page), 'utf8');
+      // Only links (<a href>) may leave the site; nothing the browser loads on its own.
+      const loads = [...html.matchAll(/<(?:link|script|img)\b[^>]*(?:href|src)="(https?:\/\/[^"]+)"[^>]*>/g)].filter(m => !m[0].includes('rel="canonical"')).map(m => m[1]);
+      assert.deepEqual(loads, [], `${page} loads ${loads.join(', ')}`);
+      assert.match(html, /href="[^"]*privacy\.html"/, `${page} has no privacy link`);
+    }
+    const css = await readFile(join(out, 'assets/fonts.css'), 'utf8');
+    const files = [...css.matchAll(/url\(fonts\/([^)]+)\)/g)].map(m => m[1]);
+    assert.ok(files.length > 0);
+    for (const file of files) await stat(join(out, 'assets/fonts', file));
+    assert.doesNotMatch(css, /\.woff\)/);
+    for (const licence of ['ibm-plex-sans.txt', 'ibm-plex-sans-kr.txt', 'jetbrains-mono.txt', 'icons-third-party.md', 'nyt87-design-system.txt']) await stat(join(out, 'assets/licenses', licence));
+  } finally { await rm(out, { recursive: true, force: true }); }
 });

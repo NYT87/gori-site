@@ -14,9 +14,12 @@
     "check": "node --check src/build.js && node --check src/render.js && node --check src/client.js"
   },
   "devDependencies": {
-    "@nyt87/icons": "1.0.1",
-    "@nyt87/tokens": "0.1.2",
-    "@nyt87/ui": "0.2.3",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/ibm-plex-sans-kr": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@nyt87/icons": "1.1.0",
+    "@nyt87/tokens": "0.1.5",
+    "@nyt87/ui": "0.3.1",
     "marked": "15.0.12"
   }
 }

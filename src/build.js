@@ -11,6 +11,8 @@ const repoRoot = resolve(here, '..');
 const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#020617"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#F8FAFC" stroke-width="3" stroke-linecap="round" stroke-dasharray="44 60" transform="rotate(-20 16 16)"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#22C55E" stroke-width="3" stroke-linecap="round" stroke-dasharray="5.5 60" transform="rotate(-64 16 16)"/></svg>
 `;
 
+const FONTS = [['ibm-plex-sans', [400, 500, 600]], ['ibm-plex-sans-kr', [400, 500, 600]], ['jetbrains-mono', [400, 500]]];
+
 function fill(template, root) {
   return template
     .replaceAll('{{pricing_cards}}', pricingCards(root))
@@ -31,7 +33,7 @@ export async function build(outDir = join(repoRoot, '_site')) {
     // Keep the complete preview, but never send visitors to the private platform repository.
     const published = html
       .replace(/<a\b([^>]*?)href="https:\/\/github\.com\/NYT87\/gori(?:[/#?][^"]*)?"([^>]*)>([\s\S]*?)<\/a>/gi,
-        '<span class="status planned" data-i18n="launch.status">Coming soon</span>')
+        '<span class="ds-badge"><span class="ds-badge__dot"></span><span data-i18n="launch.status">Coming soon</span></span>')
       .replaceAll(REPO + '.git', '&lt;repository-url-at-launch&gt;')
       .replaceAll(REPO, 'Repository available at public launch');
     await writeFile(join(outDir, path), published);
@@ -46,6 +48,8 @@ export async function build(outDir = join(repoRoot, '_site')) {
       description: 'Connect AI agents to Naver, Kakao, and other Korean services: typed tools over MCP or HTTP tool calling.' },
     { src: 'pricing.html', out: 'pricing.html', page: 'pricing', title: 'Pricing',
       description: 'Gori is free to self-host under AGPL-3.0. Gori Cloud is coming soon; support is available for teams.' },
+    { src: 'privacy.html', out: 'privacy.html', page: 'privacy', title: 'Privacy',
+      description: 'What the Gori website collects: nothing. No cookies, analytics, or trackers.' },
   ];
   for (const p of pages) {
     const body = fill(await readFile(join(here, 'pages', p.src), 'utf8'), '');
@@ -64,16 +68,16 @@ export async function build(outDir = join(repoRoot, '_site')) {
     const path = `docs/${htmlName(d.file)}`;
     await write(path, layout({ title, description: d.summary, root: '../', page: 'docs', body, path }));
   }
-  const cards = docs.map(d => `<a class="doc-card" href="${htmlName(d.file)}"><strong>${escapeHtml(d.title)}</strong><span>${escapeHtml(d.summary)}</span></a>`).join('\n');
+  const cards = docs.map(d => `<a class="doc-card ds-card" href="${htmlName(d.file)}"><strong>${escapeHtml(d.title)}</strong><span>${escapeHtml(d.summary)}</span></a>`).join('\n');
   const indexBody = `<section class="page-hero" aria-labelledby="docs-h">
-  <div class="wrap">
+  <div class="ds-container">
     <div class="eyebrow" data-i18n="docs.eyebrow">Documentation</div>
     <h1 id="docs-h" data-i18n="docs.title">Gori documentation</h1>
     <p class="lede" data-i18n="docs.lede">Connecting agents, the API reference, configuration, operations, and the development guide.</p>
   </div>
 </section>
 <section aria-label="Documents">
-  <div class="wrap" style="display:grid;gap:32px">
+  <div class="ds-container" style="display:grid;gap:32px">
     <div class="doc-cards">${cards}</div>
     <div class="head" style="margin:0">
       <h2 class="h2" style="font-size:22px" data-i18n="docs.start">New here?</h2>
@@ -85,7 +89,7 @@ export async function build(outDir = join(repoRoot, '_site')) {
   await write('docs/index.html', layout({ title: 'Docs', description: 'Gori documentation: API, configuration, operations, and development.', root: '../', page: 'docs', body: indexBody, path: 'docs/' }));
 
   // 404 (GitHub Pages serves it for unknown paths; absolute links because the depth is unknown)
-  const notFound = `<section class="page-hero"><div class="wrap">
+  const notFound = `<section class="page-hero"><div class="ds-container">
   <div class="eyebrow">404</div>
   <h1>This page isn't here.</h1>
   <p class="lede">The link may be old, or the page moved. Try the homepage or the docs.</p>
@@ -101,6 +105,23 @@ export async function build(outDir = join(repoRoot, '_site')) {
   await copyFile(resolveAsset('@nyt87/ui/menu'), join(outDir, 'assets/menu.js'));
   // The Gori theme is a shared preset in the design system (its build checks WCAG contrast), shipped as is.
   await copyFile(resolveAsset('@nyt87/tokens/themes/gori.css'), join(outDir, 'assets/gori-theme.css'));
+  // Fonts are self-hosted, so pages make no request to Google. Only woff2 ships; the unicode ranges mean a page
+  // downloads just the subsets it uses. The fonts are OFL and the icons ISC/MIT: their licences ship with them.
+  await mkdir(join(outDir, 'assets/fonts'), { recursive: true });
+  await mkdir(join(outDir, 'assets/licenses'), { recursive: true });
+  let fontCss = '';
+  for (const [name, weights] of FONTS) {
+    for (const weight of weights) {
+      const cssPath = resolveAsset(`@fontsource/${name}/${weight}.css`);
+      const css = (await readFile(cssPath, 'utf8')).replace(/, url\(\.\/files\/[^)]+\.woff\) format\('woff'\)/g, '');
+      for (const [, file] of css.matchAll(/url\(\.\/files\/([^)]+)\)/g)) await copyFile(join(dirname(cssPath), 'files', file), join(outDir, 'assets/fonts', file));
+      fontCss += css.replaceAll('./files/', 'fonts/');
+    }
+    await copyFile(resolveAsset(`@fontsource/${name}/LICENSE`), join(outDir, `assets/licenses/${name}.txt`));
+  }
+  await writeFile(join(outDir, 'assets/fonts.css'), fontCss);
+  await copyFile(join(dirname(resolveAsset('@nyt87/icons')), '../THIRD-PARTY-NOTICES.md'), join(outDir, 'assets/licenses/icons-third-party.md'));
+  await copyFile(join(dirname(resolveAsset('@nyt87/icons')), '../LICENSE'), join(outDir, 'assets/licenses/nyt87-design-system.txt'));
   await copyFile(join(here, 'site.css'), join(outDir, 'assets/site.css'));
   await copyFile(join(here, 'client.js'), join(outDir, 'assets/client.js'));
   await copyFile(join(repoRoot, 'docs/assets/banners/og-image.png'), join(outDir, 'assets/og-image.png'));

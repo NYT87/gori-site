@@ -17,7 +17,24 @@
     'launch.control.body': '자체 인프라에서 운영할 수 있는 플랫폼을 목표로 개발하고 있습니다.',
 
     'skip': '본문으로 건너뛰기',
-    'nav.how': '작동 방식', 'nav.providers': '제공자', 'nav.pricing': '요금', 'nav.docs': '문서',
+    'nav.how': '작동 방식', 'nav.providers': '제공자', 'nav.pricing': '요금', 'nav.docs': '문서', 'nav.privacy': '개인정보',
+    'privacy.eyebrow': '개인정보 처리방침',
+    'privacy.title': '이 사이트는 여러분에 대한 정보를 수집하지 않습니다.',
+    'privacy.updated': '최종 수정일: 2026년 12월 2일',
+    'privacy.what.t': '이 웹사이트가 수집하는 정보',
+    'privacy.what.d': '없습니다. 쿠키, 분석 도구, 추적기, 광고, 입력 양식이 없습니다. 글꼴과 스타일, 스크립트는 모두 이 사이트에서 제공하므로 사이트를 보는 동안 브라우저가 다른 회사에 요청을 보내지 않습니다.',
+    'privacy.device.t': '내 기기에만 저장되는 정보',
+    'privacy.device.d': '언어나 테마를 고르면 브라우저가 로컬 저장소(<code>gori-lang</code>, <code>gori-theme</code>)에 기억합니다. 이 정보는 기기 밖으로 나가지 않으며, 브라우저에서 이 사이트의 데이터를 지우면 삭제됩니다.',
+    'privacy.host.t': '호스팅',
+    'privacy.host.d': '이 사이트는 GitHub Pages에서 호스팅됩니다. GitHub는 보안과 운영을 위해 방문자의 IP 주소를 기록할 수 있으며, 이는 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub 개인정보 처리방침</a>을 따릅니다. 저희는 이 기록을 받지 않습니다.',
+    'privacy.email.t': '이메일을 보내는 경우',
+    'privacy.email.d': '이메일 주소와 내용은 답장하는 데에만 사용하고, 대화에 필요한 기간보다 오래 보관하지 않으며, 공유하거나 판매하지 않습니다.',
+    'privacy.rights.t': '내 정보 열람 및 삭제',
+    'privacy.rights.d': '지난 이메일 등 저희가 보관한 정보를 열람하거나 삭제하려면 <a href="mailto:nyt87@proton.me?subject=Privacy%20request">nyt87@proton.me</a>로 연락해 주세요. 30일 이내에 답변드립니다.',
+    'privacy.gori.t': 'Gori 소프트웨어',
+    'privacy.gori.d': '이 방침은 이 웹사이트에 적용됩니다. 직접 호스팅하는 Gori는 여러분의 인프라에서 실행되며 데이터도 그곳에 남습니다. 저희는 접근할 수 없습니다. Gori Cloud는 출시 전에 별도의 개인정보 처리방침과 이용약관을 공개합니다.',
+    'privacy.who.t': '운영자',
+    'privacy.who.d': '이 사이트는 <a href="https://nyt87.github.io">NYT87</a>이 운영합니다. 연락처: <a href="mailto:nyt87@proton.me">nyt87@proton.me</a>',
     'hero.eyebrow': '오픈 소스 · AGPL-3.0',
     'hero.title': '한국 서비스를<br>에이전트와 잇습니다.',
     'hero.sub': 'AI 에이전트를 위한 도구 계층. 네이버와 카카오를 타입이 정의된 도구로 제공하고, 에이전트는 MCP나 일반 HTTP API로 호출합니다. 내 Cloudflare 계정이나 Docker 호스트에서 실행됩니다.',
@@ -167,10 +184,10 @@
   function applyLang() {
     root.lang = lang;
     EN.forEach((en, el) => { el.innerHTML = lang === 'ko' && KO[el.dataset.i18n] ? KO[el.dataset.i18n] : en; });
-    document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    document.querySelectorAll('.lang input').forEach(b => { b.checked = b.dataset.lang === lang; });
     renderTerm();
   }
-  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.lang input').forEach(b => b.addEventListener('change', () => {
     lang = b.dataset.lang; store.set('gori-lang', lang); applyLang();
   }));
 

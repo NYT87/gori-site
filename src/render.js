@@ -62,7 +62,7 @@ export function renderDoc(markdown, fromFile) {
       },
       table(token) {
         // Wide tables scroll inside their own container, never the page.
-        return `<div class="table-wrap">${Renderer.prototype.table.call(this, token)}</div>\n`;
+        return `<div class="ds-table-wrap">${Renderer.prototype.table.call(this, token).replace('<table>', '<table class="ds-table ds-table--wrap">')}</div>\n`;
       },
     },
   });
@@ -70,16 +70,16 @@ export function renderDoc(markdown, fromFile) {
   return { title: title || fromFile, html, outline };
 }
 
-// Icons come from the shared @nyt87/icons set. The `i` class keeps the site's own sizing and stroke rules working.
+// Icons come from the shared @nyt87/icons set (class ds-icon, stroke attributes included).
 const ICON = {
-  check: icon('check', { class: 'i' }),
-  later: icon('clock', { class: 'i' }),
-  copy: icon('copy', { class: 'i' }),
-  arrow: icon('arrow-right', { class: 'i' }),
-  plus: icon('plus', { class: 'i' }),
+  check: icon('check'),
+  later: icon('clock'),
+  copy: icon('copy'),
+  arrow: icon('arrow-right'),
+  plus: icon('plus'),
 };
 // The theme toggle carries both icons; client.js only shows the one for the current theme.
-const THEME_ICONS = `${icon('sun', { class: 'i' }).replace('<svg ', '<svg data-theme-icon="dark" ')}${icon('moon', { class: 'i' }).replace('<svg ', '<svg data-theme-icon="light" hidden ')}`;
+const THEME_ICONS = `${icon('sun').replace('<svg ', '<svg data-theme-icon="dark" ')}${icon('moon').replace('<svg ', '<svg data-theme-icon="light" hidden ')}`;
 export { ICON };
 
 const li = (key, text, kind = 'check') => `<li${kind === 'later' ? ' class="later"' : ''}>${ICON[kind]}<span data-i18n="${key}">${text}</span></li>`;
@@ -87,8 +87,8 @@ const li = (key, text, kind = 'check') => `<li${kind === 'later' ? ' class="late
 /** The three plan cards, shared by the homepage and the pricing page. */
 export function pricingCards(root) {
   return `<div class="plans">
-  <article class="plan featured" aria-labelledby="plan-self">
-    <div class="plan-top"><h3 id="plan-self" data-i18n="plan.self.t">Self-hosted</h3><span class="status ok" data-i18n="st.ok">Coming soon</span></div>
+  <article class="plan featured ds-card" aria-labelledby="plan-self">
+    <div class="plan-top"><h3 id="plan-self" data-i18n="plan.self.t">Self-hosted</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
     <div class="price"><strong data-i18n="plan.self.price">Free</strong><span>AGPL-3.0-only</span></div>
     <p data-i18n="plan.self.d">Everything in the repository, on your Cloudflare account or Docker host.</p>
     <ul>
@@ -100,8 +100,8 @@ export function pricingCards(root) {
     </ul>
     <a class="ds-btn ds-btn--primary ds-btn--lg" href="${root}index.html#deploy" data-i18n="cta.selfhost">Self-host Gori</a>
   </article>
-  <article class="plan" aria-labelledby="plan-cloud">
-    <div class="plan-top"><h3 id="plan-cloud">Gori Cloud</h3><span class="status planned" data-i18n="st.soon">Coming soon</span></div>
+  <article class="plan ds-card" aria-labelledby="plan-cloud">
+    <div class="plan-top"><h3 id="plan-cloud">Gori Cloud</h3><span class="ds-badge"><span class="ds-badge__dot"></span><span data-i18n="st.soon">Coming soon</span></span></div>
     <div class="price"><strong data-i18n="plan.cloud.price">TBA</strong><span data-i18n="plan.cloud.unit">pricing not set</span></div>
     <p data-i18n="plan.cloud.d">The same core, hosted and operated for you. Built from the open-source code.</p>
     <ul>
@@ -117,7 +117,7 @@ export function pricingCards(root) {
       </div>
     </div>
   </article>
-  <article class="plan" aria-labelledby="plan-support">
+  <article class="plan ds-card" aria-labelledby="plan-support">
     <div class="plan-top"><h3 id="plan-support" data-i18n="plan.sup.t">Support</h3></div>
     <div class="price"><strong data-i18n="plan.sup.price">Custom</strong><span data-i18n="plan.sup.unit">for teams</span></div>
     <p data-i18n="plan.sup.d">Help running Gori in production, or a connector your business depends on.</p>
@@ -156,12 +156,11 @@ export function layout({ title, description, root, page, body, path }) {
 <meta property="og:image" content="${SITE_URL}assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Gori 고리 — Korean services, connected to your agents.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${root}assets/favicon.svg" type="image/svg+xml">
 <script>try{var t=localStorage.getItem('gori-theme'),d=document.documentElement;if(t)d.dataset.theme=t;else if(!matchMedia('(prefers-color-scheme: light)').matches&&!matchMedia('(prefers-color-scheme: dark)').matches)d.dataset.theme='dark';var l=localStorage.getItem('gori-lang');if(l==='ko')document.documentElement.lang='ko'}catch(e){}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="${root}assets/fonts.css">
 <link rel="stylesheet" href="${root}assets/tokens.css">
 <link rel="stylesheet" href="${root}assets/ds.css">
 <link rel="stylesheet" href="${root}assets/gori-theme.css">
@@ -174,33 +173,27 @@ export function layout({ title, description, root, page, body, path }) {
     <a class="ds-brand" href="${root}index.html" aria-label="Gori home"><span class="ds-brand__name">Gori <span class="ko" lang="ko">고리</span></span></a>
     <nav class="ds-header__nav" aria-label="Primary">${nav}</nav>
     <div class="ds-header__actions">
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" data-lang="en" aria-pressed="true">EN</button>
-        <button type="button" data-lang="ko" aria-pressed="false" lang="ko">한국어</button>
+      <div class="ds-seg ds-seg--sm lang" role="radiogroup" aria-label="Language">
+        <label class="ds-seg__item"><input type="radio" name="lang" value="en" data-lang="en" checked><span>EN</span></label>
+        <label class="ds-seg__item"><input type="radio" name="lang" value="ko" data-lang="ko"><span lang="ko">한국어</span></label>
       </div>
-      <button class="icon-btn" type="button" id="theme-toggle" aria-label="Switch theme">${THEME_ICONS}</button>
+      <button class="ds-btn ds-btn--ghost ds-btn--icon-only ds-btn--md" type="button" id="theme-toggle" aria-label="Switch theme">${THEME_ICONS}</button>
       <button class="ds-header__menu" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Open navigation menu" data-label-open="Open navigation menu" data-label-close="Close navigation menu"><span class="ds-header__burger" aria-hidden="true"></span></button>
     </div>
   </div>
   <nav id="nav-panel" class="ds-header__panel" aria-label="Primary (menu)" hidden><div class="ds-container">${nav}</div></nav>
 </header>
 <main id="main">
-<div class="release-notice wrap" role="note" data-i18n="release.notice">Coming soon — Gori is in private development. Explore the preview below; the repository and public release are not available yet.</div>
+<div class="release-notice ds-container" role="note" data-i18n="release.notice">Coming soon — Gori is in private development. Explore the preview below; the repository and public release are not available yet.</div>
 ${body}
 </main>
 <footer class="ds-footer">
   <div class="ds-container ds-footer__top">
     <a class="ds-brand" href="${root}index.html" aria-label="Gori home"><span class="ds-brand__name">Gori <span class="ko" lang="ko">고리</span></span></a>
-    <p class="ds-footer__credit">© 2026 <a class="ds-footer__link ds-footer__link--inline" href="${COMPANY_URL}">NYT87</a></p>
-    <nav class="ds-footer__row" aria-label="Footer">
-      <a class="ds-footer__link" href="${root}docs/index.html" data-i18n="nav.docs">Docs</a>
-      <a class="ds-footer__link" href="${root}pricing.html" data-i18n="nav.pricing">Pricing</a>
-      <a class="ds-footer__link" href="${REPO}">GitHub</a>
-      <a class="ds-footer__link" href="${REPO}/blob/main/LICENSE">AGPL-3.0-only</a>
-    </nav>
+    <p class="ds-footer__credit">© 2026 <a class="ds-footer__link ds-footer__link--inline" href="${COMPANY_URL}">NYT87</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}privacy.html" data-i18n="nav.privacy">Privacy</a></p>
   </div>
 </footer>
-<div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+<div class="ds-sr-only" id="announce" role="status" aria-live="polite"></div>
 <script type="module" src="${root}assets/menu.js"></script>
 <script src="${root}assets/client.js" defer></script>
 </body>
@@ -213,15 +206,15 @@ export function docPage({ file, markdown, docs }) {
   const { title, html, outline } = renderDoc(markdown, file);
   const side = docs.map(d => {
     const current = d.file === file;
-    return `<a href="${htmlName(d.file)}"${current ? ' aria-current="page"' : ''}>${escapeHtml(d.title)}</a>`;
+    return `<a class="ds-nav__link" href="${htmlName(d.file)}"${current ? ' aria-current="page"' : ''}>${escapeHtml(d.title)}</a>`;
   }).join('');
   const toc = outline.length > 1
     ? `<nav class="toc" aria-label="On this page"><div class="eyebrow" data-i18n="docs.onpage">On this page</div>${outline.map(o => `<a href="#${o.id}">${o.text}</a>`).join('')}</nav>`
     : '';
-  const body = `<div class="docs wrap">
-  <nav class="docs-side" aria-label="Documentation"><a href="index.html" data-i18n="docs.overview">Overview</a>${side}</nav>
+  const body = `<div class="docs ds-container">
+  <nav class="docs-side ds-nav" aria-label="Documentation"><a class="ds-nav__link" href="index.html" data-i18n="docs.overview">Overview</a>${side}</nav>
   <article class="prose">
-    <p class="ko-only note" lang="ko" data-i18n="docs.enonly">문서는 현재 영어로만 제공됩니다.</p>
+    <p class="ko-only ds-alert" lang="ko" data-i18n="docs.enonly">문서는 현재 영어로만 제공됩니다.</p>
     ${html}
     <p class="edit"><a href="${REPO}/blob/main/docs/${file}" data-i18n="docs.edit">Edit this page on GitHub</a></p>
   </article>
