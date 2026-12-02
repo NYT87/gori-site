@@ -347,3 +347,18 @@ test('terms and website privacy point at the cloud privacy policy', async () => 
     assert.ok(html.includes('href="cloud-privacy.html"'), page);
   }
 });
+
+test('the cloud privacy policy names refresh tokens, a legal basis, the transfer contact and where tool data goes', async () => {
+  const html = await readFile(new URL('../src/pages/cloud-privacy.html', import.meta.url), 'utf8');
+  const client = await clientText();
+  for (const text of [
+    'access and refresh tokens', 'Support emails and complaint records', 'needed to provide the service you signed up for',
+    'privacyquestions@cloudflare.com', '101 Townsend St', 'sends your arguments to that provider', 'Clearing it signs you out',
+    'legal representative', 'When a retention period ends',
+  ]) assert.ok(html.includes(text), text);
+  for (const label of ['Privacy officer', 'Payment processing', 'Email delivery']) {
+    assert.match(html, new RegExp(`${label}</dt><dd[^>]*>To be published before Gori Cloud opens</dd>`), label);
+  }
+  for (const [key, text] of [['cprivacy.collect.4', '갱신 토큰'], ['cprivacy.collect.8', '문의 이메일'], ['cprivacy.keep.r2.a', '계정 이메일 주소'],
+    ['cprivacy.collect.basis', '계약 이행'], ['cprivacy.rights.d', '대리인']]) assert.ok((koString(client, key) ?? '').includes(text), key);
+});
