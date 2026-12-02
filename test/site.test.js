@@ -234,6 +234,7 @@ test('pages make no third-party requests, and the self-hosted fonts ship with th
 });
 
 // Legal pages: every English string has a Korean one that keeps its links and numbers.
+// The regexes below assume no nested same-name element inside a data-i18n element and no duplicate KO keys.
 const LEGAL_PAGES = ['privacy', 'terms', 'refunds'];
 const pageStrings = async page => {
   const html = await readFile(new URL(`../src/pages/${page}.html`, import.meta.url), 'utf8');
@@ -251,11 +252,11 @@ test('every data-i18n key on the legal pages has a Korean string', async () => {
 
 test('the Korean legal strings keep every link of the English', async () => {
   const client = await clientText();
-  const links = text => (text.match(/<a /g) ?? []).length;
+  const hrefs = text => [...text.matchAll(/href="([^"]*)"/g)].map(m => m[1]);
   for (const page of LEGAL_PAGES) {
     for (const { key, en } of await pageStrings(page)) {
       const ko = koString(client, key);
-      if (ko !== undefined) assert.equal(links(ko), links(en), `${page}: ${key}`);
+      if (ko !== undefined) assert.deepEqual(hrefs(ko), hrefs(en), `${page}: ${key}`);
     }
   }
 });
@@ -294,10 +295,30 @@ test('the refund policy states the statutory numbers and links to the terms', as
   }
 });
 
-test('the Korean refund strings carry the same numbers', async () => {
+test('the Korean legal strings carry exactly the numbers of the English', async () => {
   const client = await clientText();
-  for (const { key, en } of await pageStrings('refunds')) {
-    const ko = koString(client, key) ?? '';
-    for (const number of en.replace(/<[^>]*>/g, '').match(/\d+%?/g) ?? []) assert.ok(ko.includes(number), `${key}: ${number}`);
+  const numbers = text => (text.replace(/<[^>]*>/g, '').match(/\d+%?/g) ?? []).sort();
+  for (const page of LEGAL_PAGES) {
+    for (const { key, en } of await pageStrings(page)) {
+      if (key.endsWith('.updated')) continue; // dates are written differently in each language
+      assert.deepEqual(numbers(koString(client, key) ?? ''), numbers(en), `${page}: ${key}`);
+    }
   }
+});
+
+test('the 7-day right survives use, the refund clock runs from receipt, and asking has no conditions', async () => {
+  const html = await readFile(new URL('../src/pages/refunds.html', import.meta.url), 'utf8');
+  const client = await clientText();
+  assert.ok(html.includes('refund the unused part of the plan with no fee'));
+  assert.ok(html.includes('of receiving your cancellation') && !html.includes('accepting your cancellation'));
+  assert.ok(html.includes('the days left in the year') && !html.includes('full months left'));
+  assert.ok(!html.includes('from the address on your account'));
+  assert.ok(koString(client, 'refunds.week.t').includes('청약철회'));
+});
+
+test('the gross-negligence carve-out covers every exclusion, and a worse change refunds in full', async () => {
+  const html = await readFile(new URL('../src/pages/terms.html', import.meta.url), 'utf8');
+  const liability = html.match(/data-i18n="terms\.liability\.d">([^<]*)</)[1];
+  assert.ok(liability.indexOf('Neither the limit nor these exclusions apply') > liability.indexOf('We are not liable'));
+  assert.ok(html.includes('get a full refund of the unused part of your plan'));
 });
