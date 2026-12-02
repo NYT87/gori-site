@@ -4,7 +4,7 @@
     <div class="ds-hero hero-copy">
       <div class="eyebrow" data-i18n="hero.eyebrow">Open source · AGPL-3.0</div>
       <h1 class="ds-hero__title" data-i18n="hero.title">Korean services.<br>Connected to your agents.</h1>
-      <p class="ds-hero__lead" data-i18n="hero.sub">The tool layer for AI agents. Naver and Kakao as typed tools your agent calls over MCP or a plain HTTP API, on your own Cloudflare account or Docker host.</p>
+      <p class="ds-hero__lead" data-i18n="hero.sub">The tool layer for AI agents. Naver, Kakao, and Gmail as typed tools your agent calls over MCP or a plain HTTP API, on your own Cloudflare account or Docker host.</p>
       <div class="ds-hero__actions">
         <a class="ds-btn ds-btn--primary ds-btn--lg" href="#deploy"><span data-i18n="cta.selfhost">Self-host Gori</span>{{icon.arrow}}</a>
         <a class="ds-btn ds-btn--secondary ds-btn--lg" href="{{repo}}" data-i18n="cta.github">View on GitHub</a>
@@ -102,7 +102,7 @@ POST /v1/tools/{id}/execute</div></li>
         <p class="ds-features__text" data-i18n="feat.core">Discover tools, validate inputs, authorize requests, and call provider APIs. Stable tool IDs and snake_case error codes.</p></li>
       <li><div class="feature-top"><h3 class="ds-features__title" data-i18n="feat.infra.t">Runs on your infrastructure</h3><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span><span data-i18n="st.ok">Coming soon</span></span></div>
         <p class="ds-features__text" data-i18n="feat.infra">One shared core for Docker and Cloudflare Workers. SQLite, PostgreSQL, and D1 storage adapters.</p></li>
-      <li><div class="feature-top"><h3 class="ds-features__title">Gori Vault</h3><span class="ds-badge"><span class="ds-badge__dot"></span><span data-i18n="st.plan">Planned</span></span></div>
+      <li><div class="feature-top"><h3 class="ds-features__title">Gori Vault</h3><span class="ds-badge ds-badge--accent"><span class="ds-badge__dot"></span><span data-i18n="st.part">Partly built</span></span></div>
         <p class="ds-features__text" data-i18n="feat.vault">Encrypted credentials and OAuth connections with refresh and revocation. Today, each workspace's provider credentials are encrypted at rest, and a workspace can connect several Google accounts that agents use through read-only Gmail tools; more providers are planned.</p></li>
       <li><div class="feature-top"><h3 class="ds-features__title">Gori Hub</h3><span class="ds-badge"><span class="ds-badge__dot"></span><span data-i18n="st.plan">Planned</span></span></div>
         <p class="ds-features__text" data-i18n="feat.hub">Versioned connectors, tool schemas, setup guides, and compatibility notes in one place.</p></li>
@@ -124,6 +124,12 @@ POST /v1/tools/{id}/execute</div></li>
       <div class="provider ds-card">
         <h3>Kakao <small lang="ko">카카오</small></h3>
         <div class="tool"><code>kakao.search_places</code><span data-i18n="prov.kakao">Search places by keyword.</span></div>
+      </div>
+      <div class="provider ds-card">
+        <h3>Google <small>Gmail</small></h3>
+        <div class="tool"><code>gmail.search_messages</code><span data-i18n="prov.gmail.search">Search a connected account's mail, read-only.</span></div>
+        <div class="tool"><code>gmail.get_message</code><span data-i18n="prov.gmail.get">Read one message, read-only.</span></div>
+        <p class="provider-note" data-i18n="prov.gmail.note">Through an OAuth connection. Node deployments with storage.</p>
       </div>
       <div class="provider more ds-card">
         <h3 data-i18n="prov.more.t">More coming</h3>

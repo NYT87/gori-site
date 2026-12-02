@@ -1,5 +1,7 @@
 # Gori Design System — Master
 
+> **Update:** the public site (now in the `NYT87/gori-site` repository) takes its accent family from the nyt87 design system (`@nyt87/tokens`): primary buttons are the same orange with white text as nyt87.github.io, text links are teal, and green is kept for success states (`--ok`). Only Gori's slate neutrals and dark-first default are still defined here, in gori-site's `src/theme.js`. The green accent in the tables below describes the earlier palette, and the logo, favicon and share image are still green.
+
 > **How to use:** When building a page, read `design-system/gori/pages/<page>.md` first.
 > Its rules override this file; everything it does not mention follows this file.
 > Pages: [`dashboard.md`](pages/dashboard.md), [`landing.md`](pages/landing.md).
@@ -97,15 +99,15 @@ would fall back to another face mid-heading. Headings use Plex Sans, and mono is
 technical content, which is never translated anyway.
 
 ```css
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
-
 --font-sans: "IBM Plex Sans", "IBM Plex Sans KR", system-ui, sans-serif;
 --font-mono: "JetBrains Mono", ui-monospace, monospace;
 :lang(ko) { --font-sans: "IBM Plex Sans KR", "IBM Plex Sans", system-ui, sans-serif; }
 ```
 
-Self-hosted deployments may serve the fonts from the app instead of Google Fonts. Both approaches are fine,
-as long as the fallbacks above stay in place.
+**(decision)** Serve the fonts from the product itself, never from Google Fonts or another CDN: loading
+them from a third party sends every visitor's IP address to that company. The public site ships them from
+the `@fontsource` packages (woff2 only, with their OFL licences), and its privacy page promises no
+third-party requests. Keep the fallbacks above in place.
 
 ### Scale (1.25, base 16px)
 
