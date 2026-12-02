@@ -1,6 +1,6 @@
 # Operations
 
-How the Node deployment behaves in production. The Worker deployment is stateless today; see the Cloudflare section of the README.
+How the Node deployment behaves in production. For the Worker, see [Cloudflare Workers](#cloudflare-workers) at the end.
 
 ## Startup sequence
 
@@ -64,7 +64,7 @@ To cap what a workspace can do for free, set `GORI_DEFAULT_MONTHLY_CALLS` (for e
 
 ## OAuth connections
 
-OAuth connections let a workspace connect accounts (Google first, read-only Gmail tools) and let agents use them. It needs storage, `GORI_ENCRYPTION_KEYS` and `GORI_PUBLIC_URL`; the Cloudflare Worker has no OAuth.
+OAuth connections let a workspace connect accounts (Google first, read-only Gmail tools) and let agents use them. It needs storage, `GORI_ENCRYPTION_KEYS` and `GORI_PUBLIC_URL`, on Node and on the Worker alike.
 
 1. Set `GORI_PUBLIC_URL` to the address people reach the dashboard on (for example `https://gori.example`) and restart.
 2. In the provider's console (for Google: a Google Cloud project, OAuth consent screen, then an OAuth client of type "Web application"), add the redirect URI shown on the dashboard's **Providers** page (`<GORI_PUBLIC_URL>/v1/oauth/callback`). Google restricts Gmail permissions to verified apps for public use; a self-hosted app in testing mode can connect the accounts listed as test users.
@@ -102,4 +102,15 @@ Backups contain only token hashes, never tokens, but they do contain workspace a
 
 ## Verification status
 
-The Docker image and Compose stack with PostgreSQL have been verified locally: health, readiness, migrations, restart, database outage recovery, and startup failure reporting. Cloudflare deployment remains unverified. These are recorded development checks, not a guarantee for a new deployment; verify the stack in your staging environment before production use.
+The Docker image and Compose stack with PostgreSQL have been verified locally: health, readiness, migrations, restart, database outage recovery, and startup failure reporting. Cloudflare deployment remains unverified against a live D1 database. These are recorded development checks, not a guarantee for a new deployment; verify the stack in your staging environment before production use.
+
+## Cloudflare Workers
+
+The Worker runs the same handler, admin API and dashboard as Node, storing data in D1 (the `DB` binding in `wrangler.jsonc`). It differs from Node in these ways:
+
+- **Startup.** There is no process start. On the first request in each isolate, the Worker checks its configuration and opens the D1 store. If a check fails, every request answers 503 `service_not_configured` and the log line (`worker_setup_failed: ...`) names the variable, never its value. A failed setup is not cached; the next request tries again.
+- **Readiness.** `/ready` pings D1 and answers 503 `storage_unavailable` when it cannot.
+- **Migrations.** Wrangler applies them, not the Worker: run `npx wrangler d1 migrations apply DB --remote` before deploying a version that adds one. Never edit an applied migration.
+- **Dashboard.** The dashboard is served from Workers Static Assets (`apps/dashboard/public`) at `/dashboard/`, with the same security headers and path checks as Node. It exists only when D1 and `GORI_ADMIN_KEY` are configured.
+- **Admin and keys.** There is no operator CLI on the Worker. Use the admin API or the dashboard to manage workspaces, keys, credentials and OAuth apps, and to re-encrypt everything after an encryption-key change (`POST /v1/admin/credentials/rotate`). To rotate keys, put the new key first in the `GORI_ENCRYPTION_KEYS` secret, keep the old one after it, call the rotate route, then remove the old key.
+- **Backups.** Use D1 Time Travel or `npx wrangler d1 export`.

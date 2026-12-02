@@ -105,7 +105,7 @@ See the [HTTP API](api.md) for every route, limit, and error code.
 
 ## MCP server
 
-Gori serves the Model Context Protocol at `https://<your-gori>/mcp` on both the Docker and Cloudflare Workers deployments (the Worker accepts the operator key only). It uses the Streamable HTTP transport, stateless, with the same `Authorization: Bearer <key>` as the HTTP API: an operator key or a workspace key. See [HTTP API: MCP](api.md#mcp) for the protocol details.
+Gori serves the Model Context Protocol at `https://<your-gori>/mcp` on both the Docker and Cloudflare Workers deployments. It uses the Streamable HTTP transport, stateless, with the same `Authorization: Bearer <key>` as the HTTP API: an operator key or a workspace key. See [HTTP API: MCP](api.md#mcp) for the protocol details.
 
 - Lists every catalog tool with underscore names (`naver_search_news`, `kakao_search_places`, `gmail_search_messages`, `gmail_get_message`), an English summary, and the original input schema, plus `list_connections`, which returns the accounts connected to the workspace.
 - Tools that act on a connected account (Gmail) take an optional `connection` argument naming one of those accounts; with several connected and none named, the error lists the labels so the model can pick one. See [OAuth connections](api.md#oauth-connections).

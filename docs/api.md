@@ -6,10 +6,10 @@ Connecting an AI agent? See [Connecting agents](agents.md) for the tool-calling 
 
 ## Authentication
 
-Every route except `/health` and the Node-only `/ready` requires `Authorization: Bearer <GORI_API_KEY>`. `/v1/admin/*` is separate and uses only `GORI_ADMIN_KEY` (see [Admin API](#admin-api)). On every other route, two kinds of bearer token are accepted:
+Every route except `/health` and `/ready` requires `Authorization: Bearer <GORI_API_KEY>`. `/v1/admin/*` is separate and uses only `GORI_ADMIN_KEY` (see [Admin API](#admin-api)). On every other route, two kinds of bearer token are accepted:
 
 - **Operator key** (`GORI_API_KEY`): deployment-level access that executes tools with the credentials from the server environment.
-- **Workspace API key** (`gori_` followed by 64 hex characters), Node deployments with `GORI_STORAGE` only: executes tools with that workspace's own provider credentials, never another workspace's and never the operator's. Revoked or unknown keys return 401. Create keys and credentials with the operator CLI (`npm run admin`); the Worker has no store yet and rejects workspace keys with 401.
+- **Workspace API key** (`gori_` followed by 64 hex characters), deployments with storage only (`GORI_STORAGE` on Node, the `DB` binding on the Worker): executes tools with that workspace's own provider credentials, never another workspace's and never the operator's. Revoked or unknown keys return 401. Create keys and credentials with the admin API or the dashboard, or on Node with the operator CLI (`npm run admin`).
 
 ## Routes
 
@@ -26,7 +26,7 @@ Public readiness check for orchestrators. Calls `ping()` on the configured store
 | 200 | `{"status":"ready"}` | Store reachable, or no store configured. |
 | 503 | `{"error":"storage_unavailable"}` | `ping()` failed. |
 
-The Worker does not expose this route; it falls through to authentication and `not_found`.
+The Worker serves the same route: it pings D1 when the `DB` binding is configured.
 
 ### `GET /v1/tools`
 
@@ -69,7 +69,7 @@ Methods: `initialize`, `ping`, `tools/list` (every catalog tool in one page) and
 
 ## Monthly quota
 
-On Node deployments with storage, a workspace can have a monthly allowance of successful tool calls, counted per UTC calendar month and shared by the HTTP API and MCP. The limit is the workspace's own value, else the operator default `GORI_DEFAULT_MONTHLY_CALLS`, else none. The operator key and the admin API are never limited, and the Worker has no quota.
+On deployments with storage, a workspace can have a monthly allowance of successful tool calls, counted per UTC calendar month and shared by the HTTP API and MCP. The limit is the workspace's own value, else the operator default `GORI_DEFAULT_MONTHLY_CALLS`, else none. The operator key and the admin API are never limited.
 
 - One call counts when it succeeds (status 200). Failed calls (invalid input, missing credentials, provider errors) do not use up allowance.
 - Over the limit, the call is refused before any provider is contacted: `429 { "error": "quota_exceeded" }` with `Retry-After` (seconds until the next UTC month). This is Gori's own limit; a provider's 429 is `provider_error`. Over MCP it is a tool error: `quota_exceeded: this workspace has used its monthly allowance of <n> calls; it resets on <date>.`
@@ -78,7 +78,7 @@ On Node deployments with storage, a workspace can have a monthly allowance of su
 
 ## OAuth connections
 
-On Node deployments with storage, a workspace can connect accounts through OAuth (Google first) and let agents use them without handling tokens. An admin configures the provider's OAuth app once in the dashboard (see [Operations](operations.md#oauth-connections)); a workspace then connects one or more accounts, and a tool that needs an account takes an optional `connection` input.
+On deployments with storage, a workspace can connect accounts through OAuth (Google first) and let agents use them without handling tokens. An admin configures the provider's OAuth app once in the dashboard (see [Operations](operations.md#oauth-connections)); a workspace then connects one or more accounts, and a tool that needs an account takes an optional `connection` input.
 
 - **Tools that need a connection** (`gmail.search_messages`, `gmail.get_message`, read-only) accept `connection`: the label or id of one of the workspace's connections. Omit it when the workspace has exactly one connection for the provider. With several and none named the call fails with `409 connection_required`, listing the available labels: `{ "error": "connection_required", "connections": ["home", "work"] }`. The operator key has no connections and gets `403 provider_not_connected`.
 - `GET /v1/connections` (workspace key) returns `{ "connections": [{ id, provider, label, account_ref, status, scopes }] }`, never tokens. Over MCP the tool `list_connections` returns the same list. `status` is `active` or `needs_reauth`.
@@ -126,7 +126,7 @@ Provider error bodies are never forwarded to clients. Error codes are stable ide
 
 ## Admin API
 
-Node deployments with storage can manage workspaces, API keys, provider credentials and history over HTTP, for the dashboard and for scripts. It is off unless `GORI_ADMIN_KEY` is set; with it unset (or without `GORI_STORAGE`) every `/v1/admin/*` path answers `404 {"error":"not_found"}`.
+Deployments with storage can manage workspaces, API keys, provider credentials and history over HTTP, for the dashboard and for scripts. It is off unless `GORI_ADMIN_KEY` is set; with it unset (or without storage) every `/v1/admin/*` path answers `404 {"error":"not_found"}`.
 
 Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate from the tool-call key: `GORI_API_KEY` and workspace keys do not work here, and the admin key does not work on `/v1/tools`. Missing or wrong tokens return `401 {"error":"unauthorized"}`. Responses are JSON with `Cache-Control: no-store`. Writes need `Content-Type: application/json` (415 otherwise) and valid JSON (400 `invalid_json`). There are no CORS headers: serve the dashboard from the same origin.
 

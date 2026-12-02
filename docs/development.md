@@ -19,7 +19,7 @@ No build step, bundler, formatter, or linter is configured. Use ES modules, two-
 | `packages/core` | `@gori/core` | Portable request handler, tool catalog, provider execution. Web APIs only. |
 | `packages/storage` | `@gori/storage` | Store contract, migrations, SQLite, PostgreSQL, and D1 adapters. |
 | `apps/server` | `@gori/server` | Node HTTP adapter used by Docker. Opens storage, adds `/ready`, handles signals. |
-| `apps/worker` | `@gori/worker` | Cloudflare Worker entry point. |
+| `apps/worker` | `@gori/worker` | Cloudflare Worker entry point: D1 store, admin API, dashboard from Static Assets. |
 | `apps/dashboard` | `@gori/dashboard` | Operator dashboard: static files in `public/` (plain ES modules, no build step), a vendored design-system copy in `public/vendor/`, and its tests. |
 | `docs/` | | Architecture, API, configuration, operations, this guide. |
 
@@ -30,7 +30,7 @@ Shared packages never import application code. Applications import packages only
 | Suite | What it covers | Needs |
 | --- | --- | --- |
 | `packages/core/test` | Routing, auth, validation, provider calls with a fake `fetch`, error redaction | Nothing |
-| `apps/worker/test` | Worker adapter resolves the core and passes bindings | Nothing |
+| `apps/worker/test` | Worker on a D1 double: admin, workspace keys, quotas, executions, fail-closed setup, `/ready`, dashboard assets, and that nothing it imports uses `node:` modules | Nothing |
 | `apps/dashboard/test` | Router, API client, i18n catalogs (en and ko have identical keys, every `t('…')` key exists), the no-`innerHTML` scan, the vendored design-system manifest, and every view against a fake admin API with `jsdom` (a dev-only dependency) | Nothing |
 | `apps/server/test/static.test.js` | The `/dashboard` static handler: content types, security headers, ETags, path-traversal attempts, symlinks, and that it is off without the admin key | Nothing |
 | `packages/storage/test/storage.test.js` | Real SQLite persistence, D1 contract double, migration loader, `openStore` selection | Nothing |
