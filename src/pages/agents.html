@@ -14,35 +14,15 @@
   <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="agents.loop.eyebrow">The loop</div>
-      <h2 class="h2" id="loop-h" data-i18n="agents.loop.title">How an agent uses Gori</h2>
+      <h2 class="ds-section__title" id="loop-h" data-i18n="agents.loop.title">How an agent uses Gori</h2>
     </div>
-    <div class="steps four">
-      <div class="step">
-        <div class="step-n">01</div>
-        <h3 data-i18n="agents.l1.t">Discover</h3>
-        <p data-i18n="agents.l1.d">Fetch the catalog. Every tool has an ID, a description, and a JSON Schema for its input.</p>
-        <div class="snippet">GET /v1/tools</div>
-      </div>
-      <div class="step">
-        <div class="step-n">02</div>
-        <h3 data-i18n="agents.l2.t">Offer</h3>
-        <p data-i18n="agents.l2.d">Pass the tools to your model as tool definitions. The schemas drop in unchanged.</p>
-        <div class="snippet">kakao_search_places</div>
-      </div>
-      <div class="step">
-        <div class="step-n">03</div>
-        <h3 data-i18n="agents.l3.t">Call</h3>
-        <p data-i18n="agents.l3.d">When the model picks a tool, send its arguments to Gori. Gori validates them and calls the provider.</p>
-        <div class="snippet">POST /v1/tools/{id}/execute</div>
-      </div>
-      <div class="step">
-        <div class="step-n">04</div>
-        <h3 data-i18n="agents.l4.t">Return</h3>
-        <p data-i18n="agents.l4.d">Hand the result back to the model: provider data, or an error code it can act on.</p>
-        <div class="snippet">{ "data": … }
-{ "error": "invalid_input" }</div>
-      </div>
-    </div>
+    <ol class="ds-steps steps">
+      <li><h3 class="ds-steps__title" data-i18n="agents.l1.t">Discover</h3><p class="ds-steps__text" data-i18n="agents.l1.d">Fetch the catalog. Every tool has an ID, a description, and a JSON Schema for its input.</p><div class="snippet">GET /v1/tools</div></li>
+      <li><h3 class="ds-steps__title" data-i18n="agents.l2.t">Offer</h3><p class="ds-steps__text" data-i18n="agents.l2.d">Pass the tools to your model as tool definitions. The schemas drop in unchanged.</p><div class="snippet">kakao_search_places</div></li>
+      <li><h3 class="ds-steps__title" data-i18n="agents.l3.t">Call</h3><p class="ds-steps__text" data-i18n="agents.l3.d">When the model picks a tool, send its arguments to Gori. Gori validates them and calls the provider.</p><div class="snippet">POST /v1/tools/{id}/execute</div></li>
+      <li><h3 class="ds-steps__title" data-i18n="agents.l4.t">Return</h3><p class="ds-steps__text" data-i18n="agents.l4.d">Hand the result back to the model: provider data, or an error code it can act on.</p><div class="snippet">{ "data": … }
+{ "error": "invalid_input" }</div></li>
+    </ol>
   </div>
 </section>
 
@@ -50,7 +30,7 @@
   <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="agents.paths.eyebrow">Connect</div>
-      <h2 class="h2" id="paths-h" data-i18n="agents.paths.title">Two ways to connect your agent</h2>
+      <h2 class="ds-section__title" id="paths-h" data-i18n="agents.paths.title">Two ways to connect your agent</h2>
     </div>
     <div class="paths">
       <article class="path">
@@ -98,11 +78,11 @@ const message = await client.beta.messages.toolRunner({
   <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="agents.err.eyebrow">Recovery</div>
-      <h2 class="h2" id="errors-h" data-i18n="agents.err.title">Errors your model can act on</h2>
+      <h2 class="ds-section__title" id="errors-h" data-i18n="agents.err.title">Errors your model can act on</h2>
       <p class="lede" data-i18n="agents.err.lede">Gori answers with stable snake_case codes instead of raw provider errors, so the model can tell what went wrong and what to do next.</p>
     </div>
-    <div class="compare-wrap">
-      <table class="compare small">
+    <div class="ds-table-wrap" role="region" aria-labelledby="errors-h" tabindex="0">
+      <table class="ds-table ds-table--wrap compare compare--small">
         <thead><tr><th scope="col" data-i18n="agents.err.code">Code</th><th scope="col" data-i18n="agents.err.means">What it means for the agent</th></tr></thead>
         <tbody>
           <tr><th scope="row"><code>invalid_input</code></th><td data-i18n="agents.err.e1">The arguments don't match the tool's schema. Fix them and call again.</td></tr>
@@ -124,7 +104,7 @@ const message = await client.beta.messages.toolRunner({
 <section aria-labelledby="noagent-h">
   <div class="ds-container head" style="margin-bottom:0">
     <div class="eyebrow" data-i18n="agents.api.eyebrow">No agent?</div>
-    <h2 class="h2" id="noagent-h" data-i18n="agents.api.title">It's a plain HTTP API too.</h2>
+    <h2 class="ds-section__title" id="noagent-h" data-i18n="agents.api.title">It's a plain HTTP API too.</h2>
     <p class="lede" data-i18n="agents.api.lede">Agents are who Gori is built for, but scripts, backends, and cron jobs can call the same routes with any HTTP client.</p>
     <div class="ds-code" style="max-width:760px">
       <div class="ds-code__bar"><span>curl</span>

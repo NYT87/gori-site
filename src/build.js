@@ -80,7 +80,7 @@ export async function build(outDir = join(repoRoot, '_site')) {
   <div class="ds-container" style="display:grid;gap:32px">
     <div class="doc-cards">${cards}</div>
     <div class="head" style="margin:0">
-      <h2 class="h2" style="font-size:22px" data-i18n="docs.start">New here?</h2>
+      <h2 class="ds-section__title" style="font-size:22px" data-i18n="docs.start">New here?</h2>
       <p class="lede" data-i18n="docs.start.body">Start with local development in the README, then connect your agent with the agent guide.</p>
       <a class="more-link" style="margin-top:0" href="${REPO}#local-development"><span data-i18n="docs.readme">Read the README on GitHub</span>${ICON.arrow}</a>
     </div>

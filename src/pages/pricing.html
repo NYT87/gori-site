@@ -17,10 +17,10 @@
   <div class="ds-container">
     <div class="head">
       <div class="eyebrow" data-i18n="cmp.eyebrow">Compare</div>
-      <h2 class="h2" id="cmp-h" data-i18n="cmp.title">Compare plans</h2>
+      <h2 class="ds-section__title" id="cmp-h" data-i18n="cmp.title">Compare plans</h2>
     </div>
-    <div class="compare-wrap">
-      <table class="compare">
+    <div class="ds-table-wrap" role="region" aria-labelledby="cmp-h" tabindex="0">
+      <table class="ds-table ds-table--wrap compare">
         <thead>
           <tr><th scope="col" data-i18n="cmp.feature">Feature</th><th scope="col" data-i18n="cmp.self">Self-hosted</th><th scope="col">Gori Cloud</th><th scope="col" data-i18n="cmp.sup">Support</th></tr>
         </thead>
@@ -44,7 +44,7 @@
   <div class="ds-container">
     <div class="head">
       <div class="eyebrow">FAQ</div>
-      <h2 class="h2" id="faq-h" data-i18n="faq.title">Pricing questions</h2>
+      <h2 class="ds-section__title" id="faq-h" data-i18n="faq.title">Pricing questions</h2>
     </div>
     <div class="faq">
       <details>
@@ -73,7 +73,7 @@
 
 <section aria-labelledby="cta-h">
   <div class="ds-container head" style="margin-bottom:0">
-    <h2 class="h2" id="cta-h" data-i18n="cta.title">Self-host Gori today.</h2>
+    <h2 class="ds-section__title" id="cta-h" data-i18n="cta.title">Self-host Gori today.</h2>
     <p class="lede" data-i18n="cta.body">Deploy to Docker or Cloudflare Workers and make your first tool call in minutes.</p>
     <div class="ctas">
       <a class="ds-btn ds-btn--primary ds-btn--lg" href="{{root}}index.html#deploy"><span data-i18n="cta.selfhost">Self-host Gori</span>{{icon.arrow}}</a>

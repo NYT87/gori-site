@@ -213,7 +213,7 @@ export function docPage({ file, markdown, docs }) {
     : '';
   const body = `<div class="docs ds-container">
   <nav class="docs-side ds-nav" aria-label="Documentation"><a class="ds-nav__link" href="index.html" data-i18n="docs.overview">Overview</a>${side}</nav>
-  <article class="prose">
+  <article class="ds-prose prose">
     <p class="ko-only ds-alert" lang="ko" data-i18n="docs.enonly">문서는 현재 영어로만 제공됩니다.</p>
     ${html}
     <p class="edit"><a href="${REPO}/blob/main/docs/${file}" data-i18n="docs.edit">Edit this page on GitHub</a></p>
