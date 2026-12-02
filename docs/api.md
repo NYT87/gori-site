@@ -10,6 +10,7 @@ Every route except `/health` and `/ready` requires `Authorization: Bearer <GORI_
 
 - **Operator key** (`GORI_API_KEY`): deployment-level access that executes tools with the credentials from the server environment.
 - **Workspace API key** (`gori_` followed by 64 hex characters), deployments with storage only (`GORI_STORAGE` on Node, the `DB` binding on the Worker): executes tools with that workspace's own provider credentials, never another workspace's and never the operator's. Revoked or unknown keys return 401. Create keys and credentials with the admin API or the dashboard, or on Node with the operator CLI (`npm run admin`).
+- **Key scope and expiry.** A workspace key can be created with a `scope` (a list of tool IDs such as `kakao.search_places`, or `<prefix>.*` wildcards such as `gmail.*`) and an `expires_at`. A scoped key sees only its tools in `GET /v1/tools` and MCP `tools/list`, and calling any other tool answers 403 `tool_not_allowed`, recorded like any refused call. The connection routes (`GET /v1/connections`, `POST /v1/connections/start`, MCP `list_connections`) need a scope that reaches a Gmail tool. After `expires_at` the key answers 401 `unauthorized`, like a revoked key. Neither can be changed after creation: create a new key instead. Keys without a scope or expiry can use every tool and never expire.
 
 ## Routes
 
@@ -17,7 +18,7 @@ Every route except `/health` and `/ready` requires `Authorization: Bearer <GORI_
 
 Public liveness check. Always `200 {"name":"Gori","nameKo":"고리","status":"ok"}`, including when the API key or storage is not configured.
 
-### `GET /ready` (Node server only)
+### `GET /ready`
 
 Public readiness check for orchestrators. Calls `ping()` on the configured store.
 
@@ -30,7 +31,7 @@ The Worker serves the same route: it pings D1 when the `DB` binding is configure
 
 ### `GET /v1/tools`
 
-Returns `{ "tools": [...] }`. Each tool has `id`, `provider`, an English `title` and `summary`, a Korean `description`, and a JSON Schema `inputSchema`. Current tools: `naver.search_news` and `kakao.search_places`, both taking `{ "query": string }` of 1 to 200 characters with no extra properties, and the read-only Gmail tools `gmail.search_messages` (`{ query, max_results 1–25, connection? }`) and `gmail.get_message` (`{ id, connection? }`), which run against a workspace's [OAuth connection](#oauth-connections). The catalog is the same for every caller; whether a tool can run for a workspace is decided when it is called.
+Returns `{ "tools": [...] }`. Each tool has `id`, `provider`, an English `title` and `summary`, a Korean `description`, and a JSON Schema `inputSchema`. Current tools: `naver.search_news` and `kakao.search_places`, both taking `{ "query": string }` of 1 to 200 characters with no extra properties, and the read-only Gmail tools `gmail.search_messages` (`{ query, max_results 1–25, connection? }`) and `gmail.get_message` (`{ id, connection? }`), which run against a workspace's [OAuth connection](#oauth-connections). A key with a [scope](#authentication) sees only the tools it may call; otherwise the catalog is the same for every caller, and whether a tool can run for a workspace is decided when it is called.
 
 ### `POST /v1/tools/{id}/execute`
 
@@ -76,6 +77,14 @@ On deployments with storage, a workspace can have a monthly allowance of success
 - Responses for a limited workspace key carry `X-Gori-Quota-Limit`, `X-Gori-Quota-Remaining` and `X-Gori-Quota-Reset` (ISO 8601 UTC). They are absent when no limit applies.
 - A limit of `0` refuses every call. Calls made before a limit was set are not counted. Refused calls are recorded like any execution, with the error code `quota_exceeded`.
 
+## Rate limits
+
+On deployments with storage, each workspace's tool calls to each provider (`naver`, `kakao`, `google`) are limited per UTC minute across all its keys: 60 by default, set by the operator with `GORI_RATE_LIMITS` (`0` turns a provider's limit off). The operator key is never limited.
+
+- A call counts when it is attempted, whether the provider succeeds or fails. Calls refused before that are not counted: `tool_not_allowed`, an invalid or oversized body, and for Gmail tools invalid input or a missing connection.
+- Over the limit, the call is refused before any provider is contacted and before the monthly quota: `429 { "error": "rate_limited" }` with `Retry-After` (whole seconds until the next UTC minute, at least 1). It does not use up the monthly allowance and is recorded with the error code `rate_limited`.
+- Over MCP the same refusal is a tool error: `rate_limited: too many calls to <provider> this minute; retry after <n> seconds.`
+
 ## OAuth connections
 
 On deployments with storage, a workspace can connect accounts through OAuth (Google first) and let agents use them without handling tokens. An admin configures the provider's OAuth app once in the dashboard (see [Operations](operations.md#oauth-connections)); a workspace then connects one or more accounts, and a tool that needs an account takes an optional `connection` input.
@@ -100,7 +109,8 @@ On deployments with storage, a workspace can connect accounts through OAuth (Goo
 | --- | --- | --- |
 | 400 | `invalid_json` | Body is not valid JSON. |
 | 400 | `invalid_input` | Missing or empty `query`, over 200 characters, or extra properties. |
-| 401 | `unauthorized` | Missing or wrong bearer token. |
+| 401 | `unauthorized` | Missing, wrong, revoked or expired bearer token. |
+| 403 | `tool_not_allowed` | The workspace key's scope does not include this tool (or, on the connection routes, any tool that uses a connection). |
 | 404 | `not_found` | Unknown route. |
 | 404 | `unknown_tool` | Tool ID not in the catalog. |
 | 400 | `invalid_state` | OAuth callback with a replayed, expired or unknown state. |
@@ -111,6 +121,7 @@ On deployments with storage, a workspace can connect accounts through OAuth (Goo
 | 409 | `provider_disabled` | The provider's OAuth app is not configured or not enabled on this deployment. |
 | 409 | `oauth_not_configured` | `GORI_PUBLIC_URL` is not set, so OAuth flows are unavailable. |
 | 413 | `payload_too_large` | Body over 4096 bytes. |
+| 429 | `rate_limited` | The workspace reached its per-minute limit for this provider; wait `Retry-After` seconds. |
 | 429 | `quota_exceeded` | The workspace has used its monthly call allowance (Gori's own limit, not the provider's). |
 | 429 | `provider_error` | Provider returned 429. |
 | 500 | `internal_error` | Unhandled failure in the Node adapter. |
@@ -134,12 +145,13 @@ Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate
 | --- | --- | --- |
 | `GET /v1/admin/me` |  | `{ kind, actor, role }` |
 | `GET /v1/admin/providers` |  | `[{ id, fields }]`: providers and the secret fields each needs |
+| `GET /v1/admin/tools` |  | `[{ id, provider, title }]`: the tool catalog, for choosing a key's scope |
 | `GET /v1/admin/workspaces?limit&cursor` |  | `{ items: [{ id, name, created_at }], next_cursor }` |
 | `POST /v1/admin/workspaces` | `{ "name" }` | 201, the workspace |
-| `GET /v1/admin/workspaces/{id}` |  | the workspace with its `quota`: `{ limit, source, period, used, remaining, resets_at }` (`limit` is null without a limit; `source` is `workspace`, `default` or null) |
+| `GET /v1/admin/workspaces/{id}` |  | the workspace with its `rate_limits` (`{ [provider]: { limit, used } }`, `used` counting this UTC minute, `limit` 0 meaning off) and its `quota`: `{ limit, source, period, used, remaining, resets_at }` (`limit` is null without a limit; `source` is `workspace`, `default` or null) |
 | `PUT /v1/admin/workspaces/{id}/quota` | `{ "monthly_call_limit": 100 }` | the new `quota`. An integer from 0 to 2 147 483 647 sets the workspace limit; `null` follows the operator default. Audited as `quota.set`. |
-| `GET /v1/admin/workspaces/{id}/keys` |  | `[{ id, name, created_at, revoked_at }]` |
-| `POST /v1/admin/workspaces/{id}/keys` | `{ "name" }` | 201, `{ id, name, created_at, token }`. The token appears only here. |
+| `GET /v1/admin/workspaces/{id}/keys` |  | `[{ id, name, created_at, revoked_at, scope, expires_at }]` (`scope` null means all tools; `expires_at` null means never) |
+| `POST /v1/admin/workspaces/{id}/keys` | `{ "name", "scope"?, "expires_at"? }` | 201, `{ id, name, created_at, scope, expires_at, token }`. The token appears only here. `scope`: a non-empty list of catalog tool IDs or `<prefix>.*`, no repeats; `expires_at`: a future ISO-8601 date (`2027-06-01`, read as UTC) or date-time with `Z` or an offset (`2027-06-01T09:00+09:00`), up to year 9999, stored in UTC. Anything else is 400 `invalid_input`. Audited as `api_key.create` with the scope and expiry. |
 | `DELETE /v1/admin/workspaces/{id}/keys/{keyId}` |  | `{ id, revoked_at }`; repeating it succeeds |
 | `GET /v1/admin/workspaces/{id}/credentials` |  | `[{ provider, key_id, updated_at }]`, never secrets |
 | `PUT /v1/admin/workspaces/{id}/credentials/{provider}` | `{ "secrets": { … } }` | `{ provider, updated_at }` |

@@ -56,11 +56,19 @@ Query with `npm run admin -- usage|executions|audit` (add `--json` for scripting
 
 `GORI_ADMIN_KEY` turns on `/v1/admin/*` (see the [API](api.md#admin-api)). Treat it like a root credential: it can create keys and replace provider credentials. It is separate from `GORI_API_KEY` so a leaked agent key cannot manage the platform. Rotating it means setting a new value (at least 32 characters) and restarting; there is no overlap period, so update the dashboard and scripts together. Unset it to switch the admin API off.
 
+Give each agent its own key with only the tools it needs (`scope`) and an expiry, so a leaked key reaches less and stops working on its own. Create keys in the dashboard (Tools and Expires in the create form), the admin API or `npm run admin -- key create <workspace> <name> --scope 'gmail.*' --expires 2027-06-01`. Scope and expiry cannot be changed later; replace the key instead.
+
 The admin API has no rate limiting and no CORS. Put HTTPS and, for internet-facing deployments, request limiting or an IP allow-list in front of it, and serve any browser dashboard from the same origin. Admin actions are audited with the actor `admin-key`.
 
 ## Free tier and quotas
 
 To cap what a workspace can do for free, set `GORI_DEFAULT_MONTHLY_CALLS` (for example `1000`): every workspace then gets that many successful tool calls per UTC month, and further calls get `quota_exceeded` (429) until the month rolls over. When a workspace starts paying, raise its own limit in the dashboard (workspace page, "Set limit"), with `admin workspace quota <workspaceId> --set <n>`, or through `PUT /v1/admin/workspaces/{id}/quota`; `--clear` returns it to the default. Each change is audited (`quota.set`). Usage is counted only while a limit applies. Gori does no billing: you decide the numbers and when to raise them.
+
+## Rate limits
+
+Each workspace's tool calls to each provider are limited per UTC minute across all its keys, so a leaked key or a looping agent cannot burn through the workspace's own provider allowance. The default is 60 calls a minute per provider; change it with `GORI_RATE_LIMITS` (for example `naver:30,kakao:60,google:20`, and `0` turns a provider's limit off). Every attempted call counts, including ones the provider fails, and units are never given back. A refused call answers 429 `rate_limited` with `Retry-After`, shows in executions, and does not use the monthly quota. The operator key and the admin API are not limited. The counter is one database row per workspace and provider, exact across Node processes and Worker isolates. The workspace page in the dashboard shows each limit and this minute's use.
+
+**Upgrading:** the limit is on by default. A workload that makes more than 60 calls a minute to one provider starts getting `rate_limited` after the upgrade; set `GORI_RATE_LIMITS=naver:0,kakao:0,google:0` to keep the old behaviour, or raise the limits.
 
 ## OAuth connections
 
