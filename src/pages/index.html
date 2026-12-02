@@ -172,7 +172,7 @@ curl localhost:3000/ready</pre>
           <button class="ds-btn ds-btn--ghost ds-btn--icon-only ds-btn--sm copy" type="button" data-copy-from="cmd-cf" aria-label="Copy Cloudflare commands">{{icon.copy}}</button></div>
 <pre id="cmd-cf">npx wrangler d1 create gori   # put its id in wrangler.jsonc
 npx wrangler d1 migrations apply DB --remote
-npx wrangler secret put GORI_API_KEY
+npx wrangler secret put GORI_API_KEY   # at least 32 characters: openssl rand -hex 32
 npx wrangler secret put GORI_ENCRYPTION_KEYS
 npx wrangler secret put KAKAO_REST_API_KEY
 npx wrangler deploy</pre>
