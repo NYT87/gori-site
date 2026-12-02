@@ -48,9 +48,11 @@ Losing every key that encrypted a row makes those credentials unrecoverable: re-
 
 Every authenticated `POST /v1/tools/<id>/execute` request that reaches the handler is recorded once, including ones rejected for `payload_too_large`, `invalid_json`, `unknown_tool` or `invalid_input` (a tool name outside the catalog is recorded as `unknown`): principal (operator or workspace), workspace and key ids, tool id, outcome, error code, HTTP status, provider attempts, duration and start time. Every admin action (workspace create, API key create/revoke, credential set/delete/rotate, quota set) is recorded as an audit event with the actor, a target id and non-secret details.
 
-Never recorded: requests that fail on a storage error before the handler finishes (they return 500), search text, request bodies, provider responses, tokens, secrets, IP addresses, authentication failures, and catalog reads. A recording failure is logged as `usage_record_failed tool=<id>` and never changes the response. Without storage (and on the Worker) nothing is recorded.
+Never recorded: requests that fail on a storage error before the handler finishes (they return 500), search text, request bodies, provider responses, tokens, secrets, IP addresses, authentication failures, and catalog reads. A recording failure is logged as `usage_record_failed tool=<id>` and never changes the response. Without storage (Node without `GORI_STORAGE`, or the Worker without its `DB` binding) nothing is recorded.
 
-Query with `npm run admin -- usage|executions|audit` (add `--json` for scripting; see the README for flags). Execution rows are kept until pruned with `usage prune --before <date>`; audit events are never pruned by the CLI. Date-only values such as `2026-11-08` mean UTC midnight.
+Query with `npm run admin -- usage|executions|audit` (add `--json` for scripting; see the README for flags). Date-only values such as `2026-11-08` mean UTC midnight.
+
+By default execution rows and audit events are kept forever. To delete old ones on Node, run `usage prune --before <date>` (executions) and `audit prune --before <date>` (audit events) yourself, for example from a daily system cron job. On the Worker, set `GORI_RETENTION_DAYS` and its daily cron (03:17 UTC, in `wrangler.jsonc`) deletes both once they are older than that many days, logging `retention_pruned executions=<n> audit_events=<n>`; without the variable the cron does nothing.
 
 ## Admin API
 
@@ -121,4 +123,5 @@ The Worker runs the same handler, admin API and dashboard as Node, storing data 
 - **Migrations.** Wrangler applies them, not the Worker: run `npx wrangler d1 migrations apply DB --remote` before deploying a version that adds one. Never edit an applied migration.
 - **Dashboard.** The dashboard is served from Workers Static Assets (`apps/dashboard/public`) at `/dashboard/`, with the same security headers and path checks as Node. It exists only when D1 and `GORI_ADMIN_KEY` are configured.
 - **Admin and keys.** There is no operator CLI on the Worker. Use the admin API or the dashboard to manage workspaces, keys, credentials and OAuth apps, and to re-encrypt everything after an encryption-key change (`POST /v1/admin/credentials/rotate`). To rotate keys, put the new key first in the `GORI_ENCRYPTION_KEYS` secret, keep the old one after it, call the rotate route, then remove the old key.
+- **Retention.** A daily cron trigger deletes execution records and audit events older than `GORI_RETENTION_DAYS`, only when that variable is set (see [Usage and audit](#usage-and-audit)).
 - **Backups.** Use D1 Time Travel or `npx wrangler d1 export`.
