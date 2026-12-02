@@ -170,7 +170,7 @@ test('links are not underlined anywhere in the stylesheet', async () => {
 test('the footer centres the copyright and has no email link', () => {
   const html = layout({ title: 'T', description: 'd', root: '', page: 'home', body: '', path: '' });
   const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
-  assert.match(footer, /<p class="ds-footer__credit">© 2026 <a [^>]*>NYT87<\/a> · <a [^>]*privacy\.html[^>]*>Privacy<\/a> · <a [^>]*terms\.html[^>]*>Terms<\/a> · <a [^>]*refunds\.html[^>]*>Refunds<\/a><\/p>/);
+  assert.match(footer, /<p class="ds-footer__credit">© 2026 <a [^>]*>NYT87<\/a> · <a [^>]*privacy\.html[^>]*>Privacy<\/a> · <a [^>]*terms\.html[^>]*>Terms<\/a> · <a [^>]*refunds\.html[^>]*>Refunds<\/a> · <a [^>]*cloud-privacy\.html[^>]*>Cloud privacy<\/a><\/p>/);
   assert.doesNotMatch(footer, /mailto:/);
   assert.doesNotMatch(footer, /ds-footer__row|Coming soon/);
 });
@@ -223,6 +223,7 @@ test('pages make no third-party requests, and the self-hosted fonts ship with th
       assert.match(html, /href="[^"]*privacy\.html"/, `${page} has no privacy link`);
       assert.match(html, /href="[^"]*terms\.html"/, `${page} has no terms link`);
       assert.match(html, /href="[^"]*refunds\.html"/, `${page} has no refunds link`);
+      assert.match(html, /href="[^"]*cloud-privacy\.html"/, `${page} has no cloud privacy link`);
     }
     const css = await readFile(join(out, 'assets/fonts.css'), 'utf8');
     const files = [...css.matchAll(/url\(fonts\/([^)]+)\)/g)].map(m => m[1]);
@@ -235,7 +236,7 @@ test('pages make no third-party requests, and the self-hosted fonts ship with th
 
 // Legal pages: every English string has a Korean one that keeps its links and numbers.
 // The regexes below assume no nested same-name element inside a data-i18n element and no duplicate KO keys.
-const LEGAL_PAGES = ['privacy', 'terms', 'refunds'];
+const LEGAL_PAGES = ['privacy', 'terms', 'refunds', 'cloud-privacy'];
 const pageStrings = async page => {
   const html = await readFile(new URL(`../src/pages/${page}.html`, import.meta.url), 'utf8');
   return [...html.matchAll(/<(\w+)[^>]*data-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)].map(([, , key, en]) => ({ key, en }));
@@ -297,7 +298,8 @@ test('the refund policy states the statutory numbers and links to the terms', as
 
 test('the Korean legal strings carry exactly the numbers of the English', async () => {
   const client = await clientText();
-  const numbers = text => (text.replace(/<[^>]*>/g, '').match(/\d+%?/g) ?? []).sort();
+  // 제3자 ("third party") is a legal term, not a number.
+  const numbers = text => (text.replace(/<[^>]*>/g, '').replaceAll('제3자', '').match(/\d+%?/g) ?? []).sort();
   for (const page of LEGAL_PAGES) {
     for (const { key, en } of await pageStrings(page)) {
       if (key.endsWith('.updated')) continue; // dates are written differently in each language
@@ -321,4 +323,27 @@ test('the gross-negligence carve-out covers every exclusion, and a worse change 
   const liability = html.match(/data-i18n="terms\.liability\.d">([^<]*)</)[1];
   assert.ok(liability.indexOf('Neither the limit nor these exclusions apply') > liability.indexOf('We are not liable'));
   assert.ok(html.includes('get a full refund of the unused part of your plan'));
+});
+
+test('the cloud privacy policy is not in effect yet, states Limited Use, and invents nothing', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'gori-site-'));
+  try {
+    await build(out);
+    const html = await readFile(join(out, 'cloud-privacy.html'), 'utf8');
+    for (const text of [
+      'take effect when Gori Cloud opens',
+      'adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements',
+      'To be published before Gori Cloud opens', 'nyt87@proton.me', 'Cloudflare, Inc.', 'https://www.cloudflare.com/privacypolicy/', 'never stored', '1833-6972',
+    ]) assert.ok(html.includes(text), text);
+    assert.doesNotMatch(html, /stored in Korea|kept in Korea|email content is stored/i);
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
+test('terms and website privacy point at the cloud privacy policy', async () => {
+  for (const page of ['terms', 'privacy']) {
+    const html = await readFile(new URL(`../src/pages/${page}.html`, import.meta.url), 'utf8');
+    assert.ok(html.includes('href="cloud-privacy.html"'), page);
+  }
 });

@@ -54,6 +54,8 @@ export async function build(outDir = join(repoRoot, '_site')) {
       description: 'Terms of service for Gori Cloud and the Gori website, taking effect when Gori Cloud opens.' },
     { src: 'refunds.html', out: 'refunds.html', page: 'refunds', title: 'Refunds',
       description: 'How refunds work for Gori Cloud subscriptions, taking effect when Gori Cloud opens.' },
+    { src: 'cloud-privacy.html', out: 'cloud-privacy.html', page: 'cloud-privacy', title: 'Cloud privacy',
+      description: 'How Gori Cloud handles personal data, taking effect when Gori Cloud opens.' },
   ];
   for (const p of pages) {
     const body = fill(await readFile(join(here, 'pages', p.src), 'utf8'), '');
