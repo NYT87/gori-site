@@ -116,7 +116,7 @@ The Docker image and Compose stack with PostgreSQL have been verified locally: h
 
 The Worker runs the same handler, admin API and dashboard as Node, storing data in D1 (the `DB` binding in `wrangler.jsonc`). It differs from Node in these ways:
 
-- **Startup.** There is no process start. On the first request in each isolate, the Worker checks its configuration and opens the D1 store. If a check fails, every request answers 503 `service_not_configured` and the log line (`worker_setup_failed: ...`) names the variable, never its value. A failed setup is not cached; the next request tries again.
+- **Startup.** There is no process start. On the first request in each isolate, the Worker checks its configuration and loads the encryption key ring. It opens a new D1 session for every request, so a read never comes from a replica that has not caught up (a revoked key stops working at once). If a check fails, every request answers 503 `service_not_configured` and the log line (`worker_setup_failed: ...`) names the variable, never its value. A failed setup is not cached; the next request tries again.
 - **Readiness.** `/ready` pings D1 and answers 503 `storage_unavailable` when it cannot.
 - **Migrations.** Wrangler applies them, not the Worker: run `npx wrangler d1 migrations apply DB --remote` before deploying a version that adds one. Never edit an applied migration.
 - **Dashboard.** The dashboard is served from Workers Static Assets (`apps/dashboard/public`) at `/dashboard/`, with the same security headers and path checks as Node. It exists only when D1 and `GORI_ADMIN_KEY` are configured.
