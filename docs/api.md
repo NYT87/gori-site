@@ -70,7 +70,7 @@ Methods: `initialize`, `ping`, `tools/list` (every catalog tool in one page) and
 
 ## Monthly quota
 
-On deployments with storage, a workspace can have a monthly allowance of successful tool calls, counted per UTC calendar month and shared by the HTTP API and MCP. The limit is the workspace's own value, else the operator default `GORI_DEFAULT_MONTHLY_CALLS`, else none. The operator key and the admin API are never limited.
+On deployments with storage, a workspace can have a monthly allowance of successful tool calls, counted per UTC calendar month and shared by the HTTP API and MCP. The limit is the workspace's own value, else its plan's (the plan of its subscription, else the default plan), else the operator default `GORI_DEFAULT_MONTHLY_CALLS`, else none. A plan that leaves the monthly allowance empty falls through to the operator default. The operator key and the admin API are never limited.
 
 - One call counts when it succeeds (status 200). Failed calls (invalid input, missing credentials, provider errors) do not use up allowance.
 - Over the limit, the call is refused before any provider is contacted: `429 { "error": "quota_exceeded" }` with `Retry-After` (seconds until the next UTC month). This is Gori's own limit; a provider's 429 is `provider_error`. Over MCP it is a tool error: `quota_exceeded: this workspace has used its monthly allowance of <n> calls; it resets on <date>.`
@@ -79,7 +79,7 @@ On deployments with storage, a workspace can have a monthly allowance of success
 
 ## Rate limits
 
-On deployments with storage, each workspace's tool calls to each provider (`naver`, `kakao`, `google`) are limited per UTC minute across all its keys: 60 by default, set by the operator with `GORI_RATE_LIMITS` (`0` turns a provider's limit off). The operator key is never limited.
+On deployments with storage, each workspace's tool calls to each provider (`naver`, `kakao`, `google`) are limited per UTC minute across all its keys. The limit is the workspace plan's value for that provider, else `GORI_RATE_LIMITS`, else 60 (`0` turns a provider's limit off). The operator key is never limited.
 
 - A call counts when it is attempted, whether the provider succeeds or fails. Calls refused before that are not counted: `tool_not_allowed`, an invalid or oversized body, and for Gmail tools invalid input or a missing connection.
 - Over the limit, the call is refused before any provider is contacted and before the monthly quota: `429 { "error": "rate_limited" }` with `Retry-After` (whole seconds until the next UTC minute, at least 1). It does not use up the monthly allowance and is recorded with the error code `rate_limited`.
@@ -137,7 +137,7 @@ Provider error bodies are never forwarded to clients. Error codes are stable ide
 
 ## Admin API
 
-Deployments with storage can manage workspaces, API keys, provider credentials and history over HTTP, for the dashboard and for scripts. It is off unless `GORI_ADMIN_KEY` is set; with it unset (or without storage) every `/v1/admin/*` path answers `404 {"error":"not_found"}`.
+Deployments with storage can manage workspaces, API keys, provider credentials, plans, subscriptions and history over HTTP, for the dashboard and for scripts. It is off unless `GORI_ADMIN_KEY` is set; with it unset (or without storage) every `/v1/admin/*` path answers `404 {"error":"not_found"}`.
 
 Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate from the tool-call key: `GORI_API_KEY` and workspace keys do not work here, and the admin key does not work on `/v1/tools`. Missing or wrong tokens return `401 {"error":"unauthorized"}`. Responses are JSON with `Cache-Control: no-store`. Writes need `Content-Type: application/json` (415 otherwise), valid JSON (400 `invalid_json`), and at most 4096 bytes (413 `payload_too_large`). There are no CORS headers: serve the dashboard from the same origin.
 
@@ -148,8 +148,17 @@ Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate
 | `GET /v1/admin/tools` |  | `[{ id, provider, title }]`: the tool catalog, for choosing a key's scope |
 | `GET /v1/admin/workspaces?limit&cursor` |  | `{ items: [{ id, name, created_at }], next_cursor }` |
 | `POST /v1/admin/workspaces` | `{ "name" }` | 201, the workspace |
-| `GET /v1/admin/workspaces/{id}` |  | the workspace with its `rate_limits` (`{ [provider]: { limit, used } }`, `used` counting this UTC minute, `limit` 0 meaning off) and its `quota`: `{ limit, source, period, used, remaining, resets_at }` (`limit` is null without a limit; `source` is `workspace`, `default` or null) |
-| `PUT /v1/admin/workspaces/{id}/quota` | `{ "monthly_call_limit": 100 }` | the new `quota`. An integer from 0 to 2 147 483 647 sets the workspace limit; `null` follows the operator default. Audited as `quota.set`. |
+| `GET /v1/admin/workspaces/{id}` |  | the workspace with its `subscription` (`{ id, name, plan: { id, name } }` or null), its effective `plan` (`{ id, name, source }` or null, `source` `subscription` or `default_plan`), its `rate_limits` (`{ [provider]: { limit, used, source } }`, `used` counting this UTC minute, `limit` 0 meaning off, `source` `subscription`, `default_plan`, `env` or `builtin`) and its `quota`: `{ limit, source, period, used, remaining, resets_at }` (`limit` is null without a limit; `source` is `workspace`, `subscription`, `default_plan`, `env` or null) |
+| `PUT /v1/admin/workspaces/{id}/quota` | `{ "monthly_call_limit": 100 }` | the new `quota`. An integer from 0 to 2 147 483 647 sets the workspace limit; `null` follows the plan, else the operator default. Audited as `quota.set`. |
+| `PUT /v1/admin/workspaces/{id}/subscription` | `{ "subscription_id": "…" }` or `null` | the workspace, as from `GET`. `null` leaves the subscription; the default plan then applies. Audited as `subscription.set` with `{ from, to }`. |
+| `GET /v1/admin/plans` |  | `[{ id, name, monthly_call_limit, rate_limits, is_default, created_at, subscription_count, fallback_workspace_count }]`. `fallback_workspace_count` is the number of workspaces without a subscription when the plan is the default, else 0. |
+| `POST /v1/admin/plans` | `{ "name", "monthly_call_limit"?, "rate_limits"?, "is_default"? }` | 201, the plan. `name` 1–80 characters, unique; `monthly_call_limit` null (inherit) or 0 to 2 147 483 647; `rate_limits` an object of provider to 0 to 2 147 483 647 (a missing provider inherits); `is_default` true makes it the only default. Audited as `plan.set`. |
+| `PATCH /v1/admin/plans/{id}` | any of the `POST` fields | the plan; changes apply to the next call. Audited as `plan.set`. |
+| `DELETE /v1/admin/plans/{id}` |  | `{ deleted: true }`; 409 `plan_in_use` while a subscription uses it. Deleting the default plan sends workspaces without a subscription to the operator defaults. Audited as `plan.delete`. |
+| `GET /v1/admin/subscriptions` |  | `[{ id, name, plan_id, plan_name, created_at, workspace_ids }]` |
+| `POST /v1/admin/subscriptions` | `{ "name", "plan_id" }` | 201, the subscription. Audited as `subscription.set`. |
+| `PATCH /v1/admin/subscriptions/{id}` | `{ "name"?, "plan_id"? }` | the subscription. Audited as `subscription.set`. |
+| `DELETE /v1/admin/subscriptions/{id}` |  | `{ deleted: true }`; its workspaces fall back to the default plan. Audited as `subscription.delete`. |
 | `GET /v1/admin/workspaces/{id}/keys` |  | `[{ id, name, created_at, revoked_at, scope, expires_at }]` (`scope` null means all tools; `expires_at` null means never) |
 | `POST /v1/admin/workspaces/{id}/keys` | `{ "name", "scope"?, "expires_at"? }` | 201, `{ id, name, created_at, scope, expires_at, token }`. The token appears only here. `scope`: a non-empty list of catalog tool IDs or `<prefix>.*`, no repeats; `expires_at`: a future ISO-8601 date (`2027-06-01`, read as UTC) or date-time with `Z` or an offset (`2027-06-01T09:00+09:00`), up to year 9999, stored in UTC. Anything else is 400 `invalid_input`. Audited as `api_key.create` with the scope and expiry. |
 | `DELETE /v1/admin/workspaces/{id}/keys/{keyId}` |  | `{ id, revoked_at }`; repeating it succeeds |
@@ -179,11 +188,13 @@ Admin errors use `{ "error": code, "message": … }`; the message never includes
 | --- | --- | --- |
 | 400 | `invalid_input` | A field, id, date, limit or cursor failed validation. |
 | 403 | `forbidden` | Reserved for roles; not returned today. |
-| 404 | `not_found` | Unknown workspace, key or path, or the admin API is off. |
+| 404 | `not_found` | Unknown workspace, key, plan, subscription or path, or the admin API is off. |
 | 409 | `credentials_not_configured` | The server has no `GORI_ENCRYPTION_KEYS`. |
 | 409 | `provider_disabled` | The provider's OAuth app is not configured or not enabled. |
 | 409 | `oauth_not_configured` | `GORI_PUBLIC_URL` is not set. |
 | 409 | `label_taken` | Another connection of that provider in the workspace already has the label. |
+| 409 | `plan_in_use` | A subscription uses the plan; move or delete the subscription first. |
+| 409 | `plan_name_taken` | Another plan already has the name. |
 | 500 | `credential_unavailable` | Stored credentials cannot be decrypted. |
 | 500 | `internal_error` | Unexpected failure; no detail is returned. |
 
