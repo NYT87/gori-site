@@ -87,6 +87,7 @@ Gori errors are stable codes; return them to the model as the tool result so it 
 | `invalid_input` | Fix the arguments to match the tool's schema. |
 | `provider_not_connected`, `provider_not_configured` | Ask a human to add the provider's credentials. |
 | `connection_required` | Name a connection from the returned labels (`list_connections` over MCP, `GET /v1/connections` over HTTP), or ask a human to connect an account. |
+| `connection_pending` | The person has not finished approving that connection yet. Wait for them, then retry. |
 | `connection_not_found`, `connection_scope_missing`, `connection_expired` | Pick a different connection, or ask a human to reconnect the account in the dashboard. |
 | `tool_not_allowed` (403) | This key may not call that tool (or use connections). Tell the user; retrying won't help. |
 | `rate_limited` (429) | Too many calls to that provider this minute. Wait the `Retry-After` seconds (MCP: the wait in the message), then retry once. |
@@ -134,4 +135,17 @@ claude mcp add --transport http gori https://<your-gori>/mcp \
 }
 ```
 
-The second snippet is the shape Cursor uses in `mcp.json`. Any MCP client that supports Streamable HTTP and a custom `Authorization` header works the same way. Browsers are refused unless their origin is listed in `GORI_MCP_ALLOWED_ORIGINS`; agents and IDEs send no `Origin` header and are always accepted.
+An app that acts for many people adds `Gori-User-Id` so the agent sees and uses only that person's connected accounts (see [HTTP API: OAuth connections](api.md#oauth-connections)):
+
+```json
+{
+  "mcpServers": {
+    "gori": {
+      "url": "https://<your-gori>/mcp",
+      "headers": { "Authorization": "Bearer <key>", "Gori-User-Id": "user-42" }
+    }
+  }
+}
+```
+
+The snippets with `mcpServers` are the shape Cursor uses in `mcp.json`. Any MCP client that supports Streamable HTTP and a custom `Authorization` header works the same way. Browsers are refused unless their origin is listed in `GORI_MCP_ALLOWED_ORIGINS`; agents and IDEs send no `Origin` header and are always accepted.
