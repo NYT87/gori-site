@@ -31,7 +31,7 @@ The Worker serves the same route: it pings D1 when the `DB` binding is configure
 
 ### `GET /v1/tools`
 
-Returns `{ "tools": [...] }`. Each tool has `id`, `provider`, an English `title` and `summary`, a Korean `description`, and a JSON Schema `inputSchema`. Current tools: `naver.search_news` and `kakao.search_places`, both taking `{ "query": string }` of 1 to 200 characters with no extra properties, and the read-only Gmail tools `gmail.search_messages` (`{ query, max_results 1–25, connection? }`) and `gmail.get_message` (`{ id, connection? }`), which run against a workspace's [OAuth connection](#oauth-connections). A key with a [scope](#authentication) sees only the tools it may call; otherwise the catalog is the same for every caller, and whether a tool can run for a workspace is decided when it is called.
+Returns `{ "tools": [...] }`. Each tool has `id`, `provider`, an English `title` and `summary`, a Korean `description`, and a JSON Schema `inputSchema`. Current tools: `naver.search_news` and `kakao.search_places`, both taking `{ "query": string }` of 1 to 200 characters with no extra properties, and the read-only Gmail tools `gmail.search_messages` (`{ query, max_results 1–25, connection? }`) and `gmail.get_message` (`{ id, connection? }`), which run against a workspace's [OAuth connection](#oauth-connections). The OpenDART tools search Korean corporate disclosures: `dart.list_disclosures` (`{ corp_code?, start_date?, end_date?, type?, market?, final_only?, page?, page_size? }`; dates `YYYY-MM-DD`, at most three months apart without `corp_code`) and `dart.get_company` (`{ corp_code }`, the 8-digit DART code from search results). They return OpenDART's JSON as is; a search with no results is an empty `list`, an unknown company is `404 no_data`, and OpenDART's daily limit (about 20,000 calls per key) is `429 provider_error`. A key with a [scope](#authentication) sees only the tools it may call; otherwise the catalog is the same for every caller, and whether a tool can run for a workspace is decided when it is called.
 
 ### `POST /v1/tools/{id}/execute`
 
@@ -79,7 +79,7 @@ On deployments with storage, a workspace can have a monthly allowance of success
 
 ## Rate limits
 
-On deployments with storage, each workspace's tool calls to each provider (`naver`, `kakao`, `google`) are limited per UTC minute across all its keys. The limit is the workspace plan's value for that provider, else `GORI_RATE_LIMITS`, else 60 (`0` turns a provider's limit off). The operator key is never limited.
+On deployments with storage, each workspace's tool calls to each provider (`naver`, `kakao`, `google`, `dart`) are limited per UTC minute across all its keys. The limit is the workspace plan's value for that provider, else `GORI_RATE_LIMITS`, else 60 (`0` turns a provider's limit off). The operator key is never limited.
 
 - A call counts when it is attempted, whether the provider succeeds or fails. Calls refused before that are not counted: `tool_not_allowed`, an invalid or oversized body, and for Gmail tools invalid input or a missing connection.
 - Over the limit, the call is refused before any provider is contacted and before the monthly quota: `429 { "error": "rate_limited" }` with `Retry-After` (whole seconds until the next UTC minute, at least 1). It does not use up the monthly allowance and is recorded with the error code `rate_limited`.
@@ -101,18 +101,19 @@ On deployments with storage, a workspace can connect accounts through OAuth (Goo
 
 - Request bodies above 4096 bytes are rejected (16 384 for `/mcp`). On the HTTP routes the Node server closes with an empty 413 while reading (on `/mcp` it answers a JSON-RPC `-32600` body); the shared handler counts streamed bytes and cancels reading as soon as the limit is exceeded, returning 413 `payload_too_large`.
 - Provider calls time out after 10 seconds and do not follow redirects.
-- The only Gori-side limit is the optional [monthly quota](#monthly-quota); there is no burst rate limit. Provider 429 responses are passed through as `provider_error` with status 429.
+- Gori's own limits are the per-minute [rate limits](#rate-limits) and the optional [monthly quota](#monthly-quota). Provider 429 responses, and OpenDART's daily-limit status, are passed through as `provider_error` with status 429.
 
 ## Error codes
 
 | Status | Code | Cause |
 | --- | --- | --- |
 | 400 | `invalid_json` | Body is not valid JSON. |
-| 400 | `invalid_input` | Missing or empty `query`, over 200 characters, or extra properties. |
+| 400 | `invalid_input` | The arguments do not match the tool's `inputSchema` (for Naver and Kakao: a missing or empty `query`, over 200 characters, or extra properties; for OpenDART also an impossible date, a start after the end or after today, or a range over three months without `corp_code`). |
 | 401 | `unauthorized` | Missing, wrong, revoked or expired bearer token. |
 | 403 | `tool_not_allowed` | The workspace key's scope does not include this tool (or, on the connection routes, any tool that uses a connection). |
 | 404 | `not_found` | Unknown route. |
 | 404 | `unknown_tool` | Tool ID not in the catalog. |
+| 404 | `no_data` | The provider found nothing for the request (for example an unknown `corp_code`). |
 | 400 | `invalid_state` | OAuth callback with a replayed, expired or unknown state. |
 | 404 | `connection_not_found` | The named `connection` is not one of this workspace's connections. |
 | 409 | `connection_required` | The tool needs an OAuth connection and none was named (with several) or none exists; the body lists the labels. |
@@ -123,11 +124,11 @@ On deployments with storage, a workspace can connect accounts through OAuth (Goo
 | 413 | `payload_too_large` | Body over 4096 bytes. |
 | 429 | `rate_limited` | The workspace reached its per-minute limit for this provider; wait `Retry-After` seconds. |
 | 429 | `quota_exceeded` | The workspace has used its monthly call allowance (Gori's own limit, not the provider's). |
-| 429 | `provider_error` | Provider returned 429. |
+| 429 | `provider_error` | Provider returned 429, or OpenDART reported its daily limit (status `020`). |
 | 500 | `internal_error` | Unhandled failure in the Node adapter. |
 | 403 | `provider_not_connected` | Workspace key whose workspace has no credentials for the tool's provider. |
 | 500 | `credential_unavailable` | Stored credentials cannot be decrypted (missing or wrong encryption key). |
-| 502 | `provider_error` | Provider returned any other non-2xx status. |
+| 502 | `provider_error` | Provider returned any other non-2xx status, a body that is not JSON, or (OpenDART) an error status in an HTTP 200 body, including an unregistered or expired key. |
 | 502 | `provider_unavailable` | Network error, timeout, or redirect from the provider. |
 | 503 | `service_not_configured` | `GORI_API_KEY` is unset and no storage is configured. |
 | 503 | `provider_not_configured` | Credentials for the tool's provider are unset. |

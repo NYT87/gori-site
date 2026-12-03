@@ -34,7 +34,7 @@ The stack publishes only `127.0.0.1:${PORT:-3000}`; PostgreSQL has no published 
 
 ## Workspace credentials
 
-Each workspace's Naver and Kakao credentials are encrypted at rest with the key ring in `GORI_ENCRYPTION_KEYS`, which is required whenever `GORI_STORAGE` is set. Manage them with `npm run admin -- <command>` (or `docker compose exec gori node apps/server/src/admin.js <command>`): `workspace create|list|quota`, `key create|list|revoke`, `credential set|list|delete|rotate`, `oauth provider list|set|delete`, `connection list`, `encryption-key generate`. API key tokens and secrets are shown or read once and never logged.
+Each workspace's provider credentials (Naver, Kakao, OpenDART) are encrypted at rest with the key ring in `GORI_ENCRYPTION_KEYS`, which is required whenever `GORI_STORAGE` is set. Manage them with `npm run admin -- <command>` (or `docker compose exec gori node apps/server/src/admin.js <command>`): `workspace create|list|quota`, `key create|list|revoke`, `credential set|list|delete|rotate`, `oauth provider list|set|delete`, `connection list`, `encryption-key generate`. API key tokens and secrets are shown or read once and never logged.
 
 Rotating the encryption key:
 
