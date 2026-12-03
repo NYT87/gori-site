@@ -8,8 +8,8 @@ Connecting an AI agent? See [Connecting agents](agents.md) for the tool-calling 
 
 Every route except `/health` and `/ready` requires `Authorization: Bearer <GORI_API_KEY>`. `/v1/admin/*` is separate and uses only `GORI_ADMIN_KEY` (see [Admin API](#admin-api)). On every other route, two kinds of bearer token are accepted:
 
-- **Operator key** (`GORI_API_KEY`): deployment-level access that executes tools with the credentials from the server environment.
-- **Workspace API key** (`gori_` followed by 64 hex characters), deployments with storage only (`GORI_STORAGE` on Node, the `DB` binding on the Worker): executes tools with that workspace's own provider credentials, never another workspace's and never the operator's. Revoked or unknown keys return 401. Create keys and credentials with the admin API or the dashboard, or on Node with the operator CLI (`npm run admin`).
+- **Operator key** (`GORI_API_KEY`): deployment-level access that executes tools with the platform keys entered in the dashboard, for every integration not switched off. It cannot use OpenDART, which has no platform key.
+- **Workspace API key** (`gori_` followed by 64 hex characters): executes tools for the integrations its workspace may use (see [integration access](operations.md#integration-access)), with the workspace's own key or the platform key, never another workspace's. Revoked or unknown keys return 401. Create keys and credentials with the admin API or the dashboard, or on Node with the operator CLI (`npm run admin`).
 - **Key scope and expiry.** A workspace key can be created with a `scope` (a list of tool IDs such as `kakao.search_places`, or `<prefix>.*` wildcards such as `gmail.*`) and an `expires_at`. A scoped key sees only its tools in `GET /v1/tools` and MCP `tools/list`, and calling any other tool answers 403 `tool_not_allowed`, recorded like any refused call. The connection routes (`GET /v1/connections`, `GET` and `DELETE /v1/connections/{id}`, `POST /v1/connections/start`, MCP `list_connections`) need a scope that reaches a Gmail tool. After `expires_at` the key answers 401 `unauthorized`, like a revoked key. Neither can be changed after creation: create a new key instead. Keys without a scope or expiry can use every tool and never expire.
 
 ## Routes
@@ -24,14 +24,14 @@ Public readiness check for orchestrators. Calls `ping()` on the configured store
 
 | Status | Body | Meaning |
 | --- | --- | --- |
-| 200 | `{"status":"ready"}` | Store reachable, or no store configured. |
+| 200 | `{"status":"ready"}` | Store reachable. |
 | 503 | `{"error":"storage_unavailable"}` | `ping()` failed. |
 
-The Worker serves the same route: it pings D1 when the `DB` binding is configured.
+The Worker serves the same route and pings D1.
 
 ### `GET /v1/tools`
 
-Returns `{ "tools": [...] }`. Each tool has `id`, `provider`, an English `title` and `summary`, a Korean `description`, and a JSON Schema `inputSchema`. Current tools: `naver.search_news` and `kakao.search_places`, both taking `{ "query": string }` of 1 to 200 characters with no extra properties, and the read-only Gmail tools `gmail.search_messages` (`{ query, max_results 1–25, connection? }`) and `gmail.get_message` (`{ id, connection? }`), which run against a workspace's [OAuth connection](#oauth-connections). The OpenDART tools search Korean corporate disclosures: `dart.list_disclosures` (`{ corp_code?, start_date?, end_date?, type?, market?, final_only?, page?, page_size? }`; dates `YYYY-MM-DD`, at most three months apart without `corp_code`) and `dart.get_company` (`{ corp_code }`, the 8-digit DART code from search results). They return OpenDART's JSON as is; a search with no results is an empty `list`, an unknown company is `404 no_data`, and OpenDART's daily limit (about 20,000 calls per key) is `429 provider_error`. A key with a [scope](#authentication) sees only the tools it may call; otherwise the catalog is the same for every caller, and whether a tool can run for a workspace is decided when it is called.
+Returns `{ "tools": [...] }`. Each tool has `id`, `provider`, an English `title` and `summary`, a Korean `description`, and a JSON Schema `inputSchema`. Current tools: `naver.search_news` and `kakao.search_places`, both taking `{ "query": string }` of 1 to 200 characters with no extra properties, and the read-only Gmail tools `gmail.search_messages` (`{ query, max_results 1–25, connection? }`) and `gmail.get_message` (`{ id, connection? }`), which run against a workspace's [OAuth connection](#oauth-connections). The OpenDART tools search Korean corporate disclosures: `dart.list_disclosures` (`{ corp_code?, start_date?, end_date?, type?, market?, final_only?, page?, page_size? }`; dates `YYYY-MM-DD`, at most three months apart without `corp_code`) and `dart.get_company` (`{ corp_code }`, the 8-digit DART code from search results). They return OpenDART's JSON as is; a search with no results is an empty `list`, an unknown company is `404 no_data`, and OpenDART's daily limit (about 20,000 calls per key) is `429 provider_error`. The list holds only the tools of integrations the caller may use, narrowed further by a key's [scope](#authentication); whether a workspace has a key for a tool is decided when it is called.
 
 ### `POST /v1/tools/{id}/execute`
 
@@ -112,6 +112,7 @@ On deployments with storage, a workspace can connect accounts through OAuth (Goo
 | 400 | `invalid_json` | Body is not valid JSON. |
 | 400 | `invalid_input` | The arguments do not match the tool's `inputSchema` (for Naver and Kakao: a missing or empty `query`, over 200 characters, or extra properties; for OpenDART also an impossible date, a start after the end or after today, or a range over three months without `corp_code`). |
 | 401 | `unauthorized` | Missing, wrong, revoked or expired bearer token. |
+| 403 | `integration_not_enabled` | The tool's integration is off, or restricted to plans and workspaces that do not include this one. Also on `POST /v1/connections/start` for such a provider. |
 | 403 | `tool_not_allowed` | The workspace key's scope does not include this tool (or, on the connection routes, any tool that uses a connection). |
 | 404 | `not_found` | Unknown route. |
 | 404 | `unknown_tool` | Tool ID not in the catalog. |
@@ -129,19 +130,19 @@ On deployments with storage, a workspace can connect accounts through OAuth (Goo
 | 429 | `quota_exceeded` | The workspace has used its monthly call allowance (Gori's own limit, not the provider's). |
 | 429 | `provider_error` | Provider returned 429, or OpenDART reported its daily limit (status `020`). |
 | 500 | `internal_error` | Unhandled failure in the Node adapter. |
-| 403 | `provider_not_connected` | Workspace key whose workspace has no credentials for the tool's provider. |
+| 403 | `provider_not_connected` | Workspace key with no key to use for the tool's provider: no own key and no platform key, or the key source pinned to one that is missing. |
 | 500 | `credential_unavailable` | Stored credentials cannot be decrypted (missing or wrong encryption key). |
 | 502 | `provider_error` | Provider returned any other non-2xx status, a body that is not JSON, or (OpenDART) an error status in an HTTP 200 body, including an unregistered or expired key. |
 | 502 | `provider_unavailable` | Network error, timeout, or redirect from the provider. |
-| 503 | `service_not_configured` | `GORI_API_KEY` is unset and no storage is configured. |
-| 503 | `provider_not_configured` | Credentials for the tool's provider are unset. |
+| 503 | `service_not_configured` | Neither `GORI_API_KEY` nor storage is available, or (Worker) the `DB` binding or another setting is missing or invalid. |
+| 503 | `provider_not_configured` | Operator key: no platform key is stored for the tool's provider. |
 | 503 | `storage_unavailable` | `/ready` could not reach the store. |
 
 Provider error bodies are never forwarded to clients. Error codes are stable identifiers; translate them in presentation layers rather than changing them.
 
 ## Admin API
 
-Deployments with storage can manage workspaces, API keys, provider credentials, plans, subscriptions and history over HTTP, for the dashboard and for scripts. It is off unless `GORI_ADMIN_KEY` is set; with it unset (or without storage) every `/v1/admin/*` path answers `404 {"error":"not_found"}`.
+The admin API manages integrations, workspaces, API keys, provider credentials, plans, subscriptions and history over HTTP, for the dashboard and for scripts. It is off unless `GORI_ADMIN_KEY` is set; with it unset every `/v1/admin/*` path answers `404 {"error":"not_found"}`.
 
 Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate from the tool-call key: `GORI_API_KEY` and workspace keys do not work here, and the admin key does not work on `/v1/tools`. Missing or wrong tokens return `401 {"error":"unauthorized"}`. Responses are JSON with `Cache-Control: no-store`. Writes need `Content-Type: application/json` (415 otherwise), valid JSON (400 `invalid_json`), and at most 4096 bytes (413 `payload_too_large`). There are no CORS headers: serve the dashboard from the same origin.
 
@@ -152,9 +153,15 @@ Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate
 | `GET /v1/admin/tools` |  | `[{ id, provider, title }]`: the tool catalog, for choosing a key's scope |
 | `GET /v1/admin/workspaces?limit&cursor` |  | `{ items: [{ id, name, created_at }], next_cursor }` |
 | `POST /v1/admin/workspaces` | `{ "name" }` | 201, the workspace |
-| `GET /v1/admin/workspaces/{id}` |  | the workspace with its `subscription` (`{ id, name, plan: { id, name } }` or null), its effective `plan` (`{ id, name, source }` or null, `source` `subscription` or `default_plan`), its `rate_limits` (`{ [provider]: { limit, used, source } }`, `used` counting this UTC minute, `limit` 0 meaning off, `source` `subscription`, `default_plan`, `env` or `builtin`) and its `quota`: `{ limit, source, period, used, remaining, resets_at }` (`limit` is null without a limit; `source` is `workspace`, `subscription`, `default_plan`, `env` or null) |
+| `GET /v1/admin/workspaces/{id}` |  | the workspace with its `subscription` (`{ id, name, plan: { id, name } }` or null), its effective `plan` (`{ id, name, source }` or null, `source` `subscription` or `default_plan`), its `integrations` (`[{ id, allowed, key_source, uses }]`: `key_source` `platform`, `own` or null for automatic; `uses` is the key a call would use now, `own`, `platform` or `none`, null for Google), its `rate_limits` (`{ [provider]: { limit, used, source } }`, `used` counting this UTC minute, `limit` 0 meaning off, `source` `subscription`, `default_plan`, `env` or `builtin`) and its `quota`: `{ limit, source, period, used, remaining, resets_at }` (`limit` is null without a limit; `source` is `workspace`, `subscription`, `default_plan`, `env` or null) |
 | `PUT /v1/admin/workspaces/{id}/quota` | `{ "monthly_call_limit": 100 }` | the new `quota`. An integer from 0 to 2 147 483 647 sets the workspace limit; `null` follows the plan, else the operator default. Audited as `quota.set`. |
 | `PUT /v1/admin/workspaces/{id}/subscription` | `{ "subscription_id": "…" }` or `null` | the workspace, as from `GET`. `null` leaves the subscription; the default plan then applies. Audited as `subscription.set` with `{ from, to }`. |
+| `PUT /v1/admin/workspaces/{id}/integrations/{provider}` | `{ "key_source": "platform" \| "own" \| null }` | `{ provider, key_source }`. `null` goes back to automatic (own key if set, else the platform key). Not for `google`; `platform` not for `dart`. Audited as `workspace.integration.set` with `{ from, to }`. |
+| `GET /v1/admin/integrations` |  | `[{ id, kind, access, platform_configured, plan_grants, workspace_grants }]` for `naver`, `kakao`, `dart` and `google`. `kind` is `platform_key`, `own_key_only` or `oauth`; `access` is `off`, `all` or `restricted` (`off` when never set). |
+| `GET /v1/admin/integrations/{id}` |  | the same, plus `plans: [{ id, name }]` and `workspaces: [{ id, name }]` |
+| `PUT /v1/admin/integrations/{id}/access` | `{ "access", "plans"?, "workspaces"? }` | the integration. `plans` and `workspaces` are id lists (at most 500 each), allowed only with `restricted`, and replace the previous ones; unknown ids are 400 `invalid_input`. Audited as `integration.access` with `{ from, to }`. |
+| `PUT /v1/admin/integrations/{id}/key` | `{ "secrets": { … } }` | `{ id, platform_configured, updated_at }`, never the secret. Fields as for workspace credentials; only `naver` and `kakao`. Audited as `integration.key.set`. |
+| `DELETE /v1/admin/integrations/{id}/key` |  | `{ deleted: true }`; 404 `not_found` when none is stored. Audited as `integration.key.delete`. |
 | `GET /v1/admin/plans` |  | `[{ id, name, monthly_call_limit, rate_limits, is_default, created_at, subscription_count, fallback_workspace_count }]`. `fallback_workspace_count` is the number of workspaces without a subscription when the plan is the default, else 0. |
 | `POST /v1/admin/plans` | `{ "name", "monthly_call_limit"?, "rate_limits"?, "is_default"? }` | 201, the plan. `name` 1–80 characters, unique; `monthly_call_limit` null (inherit) or 0 to 2 147 483 647; `rate_limits` an object of provider to 0 to 2 147 483 647 (a missing provider inherits); `is_default` true makes it the only default. Audited as `plan.set`. |
 | `PATCH /v1/admin/plans/{id}` | any of the `POST` fields | the plan; changes apply to the next call. Audited as `plan.set`. |
@@ -169,12 +176,12 @@ Authenticate with `Authorization: Bearer <GORI_ADMIN_KEY>`. This key is separate
 | `GET /v1/admin/workspaces/{id}/credentials` |  | `[{ provider, key_id, updated_at }]`, never secrets |
 | `PUT /v1/admin/workspaces/{id}/credentials/{provider}` | `{ "secrets": { … } }` | `{ provider, updated_at }` |
 | `DELETE /v1/admin/workspaces/{id}/credentials/{provider}` |  | `{ provider }`; succeeds when nothing was stored |
-| `POST /v1/admin/credentials/rotate` |  | `{ rotated, failed: [{ kind, workspace_id, provider, key_id }] }` (`kind` is `credential`, `oauth_provider` or `connection`; `workspace_id` is null for provider apps); rotates credentials, OAuth provider apps and connections; 200 even when some rows cannot be decrypted |
+| `POST /v1/admin/credentials/rotate` |  | `{ rotated, failed: [{ kind, workspace_id, provider, key_id }] }` (`kind` is `credential`, `platform_credential`, `oauth_provider` or `connection`; `workspace_id` is null for platform keys and provider apps); rotates credentials, platform keys, OAuth provider apps and connections; 200 even when some rows cannot be decrypted |
 | `GET /v1/admin/oauth/providers` |  | `[{ id, title, configured, enabled, client_id, scopes, allowed_scopes, redirect_uri }]` for every built-in provider, never the secret. `redirect_uri` is what to register with the provider (null without `GORI_PUBLIC_URL`). |
-| `PUT /v1/admin/oauth/providers/{provider}` | `{ "client_id", "client_secret"?, "scopes"?, "enabled"? }` | the provider as listed. `client_secret` is required the first time and write-only (omitted keeps the stored one); `scopes` must be allowed for the provider (`openid` and `email` are always added). Audited as `oauth_provider.set` without the secret. |
+| `PUT /v1/admin/oauth/providers/{provider}` | `{ "client_id", "client_secret"?, "scopes"? }` | the provider as listed. `client_secret` is required the first time and write-only (omitted keeps the stored one); `scopes` must be allowed for the provider (`openid` and `email` are always added). Audited as `oauth_provider.set` without the secret. `enabled` is ignored: whether workspaces can use the app is the Google integration's access. |
 | `DELETE /v1/admin/oauth/providers/{provider}` |  | `{ provider }`; existing connections stop working until the app is configured again |
 | `GET /v1/admin/workspaces/{id}/connections` |  | `[{ id, user_id, provider, label, account_ref, status, status_reason, scopes, last_error_code, expires_at, created_at }]`, every user's (`user_id` `''` for workspace accounts) |
-| `POST /v1/admin/workspaces/{id}/connections/start` | `{ "provider", "label"? }` | `{ connection_id, authorize_url, expires_at }`, as for a workspace key, for the workspace accounts |
+| `POST /v1/admin/workspaces/{id}/connections/start` | `{ "provider", "label"? }` | `{ connection_id, authorize_url, expires_at }`, as for a workspace key, for the workspace accounts. `403 integration_not_enabled` when the workspace may not use the provider |
 | `PATCH /v1/admin/workspaces/{id}/connections/{connectionId}` | `{ "label" }` | `{ id, label }`; audited as `connection.rename` |
 | `DELETE /v1/admin/workspaces/{id}/connections/{connectionId}` |  | `{ id }`; revokes the grant at the provider (best effort), then deletes; audited as `connection.delete` |
 | `GET /v1/admin/usage?workspace&since&until&by` |  | `[{ key, count, success, error, avg_duration_ms }]`; `by` is `day` (default), `tool`, `outcome` or `workspace` |

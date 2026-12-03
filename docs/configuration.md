@@ -7,8 +7,8 @@ All configuration is read from environment variables. The Node app (`apps/server
 | Variable | Required | Used by | Notes |
 | --- | --- | --- | --- |
 | `GORI_API_KEY` | Yes | Node, Worker | Operator bearer token for every route except `/health` and `/ready`. Without it protected routes answer 503 `service_not_configured`. At least 32 characters; the server refuses to start otherwise, naming the variable but never its value. Generate with `openssl rand -hex 32`. |
-| `GORI_ENCRYPTION_KEYS` | When `GORI_STORAGE` or the Worker's `DB` binding is set | Node, Worker | Key ring for workspace provider credentials: comma-separated `id:base64key` entries (ids of 1–32 letters, digits, `_` or `-`; each key 32 bytes). The first entry encrypts new data; the others only decrypt. Whitespace and trailing commas are ignored. Generate an entry with `npm run admin -- encryption-key generate [id]`. Startup fails without it, and error messages never include key material. |
-| `GORI_ADMIN_KEY` | No | Node, Worker | Enables the admin API (`/v1/admin/*`, see [API](api.md#admin-api)) and the dashboard when storage is configured. At least 32 characters, different from `GORI_API_KEY`, and not shaped like a workspace key (`gori_` plus 64 hex characters); the server refuses to start otherwise, naming the variable but never its value. Unset or empty keeps the admin API off: every `/v1/admin/*` path answers 404. The dashboard at `/dashboard/` is served exactly when the admin API is on (there is no separate setting). Generate with `openssl rand -hex 32`. |
+| `GORI_ENCRYPTION_KEYS` | Yes | Node, Worker | Key ring for platform and workspace provider keys: comma-separated `id:base64key` entries (ids of 1–32 letters, digits, `_` or `-`; each key 32 bytes). The first entry encrypts new data; the others only decrypt. Whitespace and trailing commas are ignored. Generate an entry with `npm run admin -- encryption-key generate [id]`. Startup fails without it, and error messages never include key material. |
+| `GORI_ADMIN_KEY` | To use integrations | Node, Worker | Enables the admin API (`/v1/admin/*`, see [API](api.md#admin-api)) and the dashboard, where integrations are switched on and provider keys entered; without it every integration stays off. At least 32 characters, different from `GORI_API_KEY`, and not shaped like a workspace key (`gori_` plus 64 hex characters); the server refuses to start otherwise, naming the variable but never its value. Unset or empty keeps the admin API off: every `/v1/admin/*` path answers 404. The dashboard at `/dashboard/` is served exactly when the admin API is on (there is no separate setting). Generate with `openssl rand -hex 32`. |
 | `GORI_DEFAULT_MONTHLY_CALLS` | No | Node, Worker (with storage) | Default monthly allowance of successful tool calls per workspace: an integer from 0 to 2 147 483 647. Unset or empty means no limit. A workspace's plan, or its own limit, overrides it (see [Plans](operations.md#plans-and-subscriptions)); the operator key is never limited. Invalid values stop the server at startup. |
 | `GORI_RATE_LIMITS` | No | Node, Worker (with storage) | Per-minute limit on each workspace's tool calls to each provider, as comma-separated `provider:limit` (providers `dart`, `google`, `kakao`, `naver`; integers from 0 to 2 147 483 647), for example `naver:30,google:20`. Unlisted providers get **60**; `0` turns a provider's limit off. A workspace's plan overrides it per provider. An unknown provider or bad number stops startup with a message naming the variable, never its value. See [Rate limits](operations.md#rate-limits). |
 | `GORI_RETENTION_DAYS` | No | Worker (with storage) | Days to keep execution records and audit events: a whole number from 1 to 36500. Unset or empty (the default) keeps them forever. When set, the Worker's daily cron deletes older ones. The Node server checks the value at startup but never deletes anything; prune there with `usage prune` and `audit prune` from cron (see [Operations](operations.md#usage-and-audit)). Invalid values stop the server, or make the Worker answer 503. |
@@ -19,19 +19,20 @@ All configuration is read from environment variables. The Node app (`apps/server
 
 ## Providers
 
-Provider credentials for the operator key (`GORI_API_KEY`) come from the variables below. A tool whose credentials are missing returns 503 `provider_not_configured`; other tools keep working. Requests authenticated with a workspace API key never use these variables: they use that workspace's own encrypted credentials (see [operations](operations.md#workspace-credentials)) and fail with 403 `provider_not_connected` when none are stored.
+Provider keys are never environment variables. An admin enters them on the dashboard's **Integrations** page (platform keys) or a workspace's credentials tab (a workspace's own keys), and switches each integration on there (see [Integration access](operations.md#integration-access)). The server ignores `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`, `KAKAO_REST_API_KEY` and `OPENDART_API_KEY`, and logs `env_credentials_ignored` with the names (never the values) while any is set.
 
-| Variable | Tool | Notes |
+| Integration | Tools | Key |
 | --- | --- | --- |
-| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | `naver.search_news` | NAVER API HUB application credentials. Legacy Naver Developers credentials do not work. |
-| `KAKAO_REST_API_KEY` | `kakao.search_places` | REST API key of a Kakao application with the Local API enabled. |
-| `OPENDART_API_KEY` | `dart.list_disclosures`, `dart.get_company` | The 40-character key from [opendart.fss.or.kr](https://opendart.fss.or.kr), one per member. OpenDART's terms forbid letting third parties use a key, so on a multi-workspace deployment each workspace enters its own (credential field `apiKey`); this variable serves only the operator key. |
+| Naver | `naver.search_news` | NAVER API HUB application credentials (`clientId`, `clientSecret`). Legacy Naver Developers credentials do not work. Platform key or the workspace's own. |
+| Kakao | `kakao.search_places` | REST API key (`restApiKey`) of a Kakao application with the Local API enabled. Platform key or the workspace's own. |
+| OpenDART | `dart.list_disclosures`, `dart.get_company` | The 40-character key (`apiKey`) from [opendart.fss.or.kr](https://opendart.fss.or.kr), one per member. OpenDART's terms forbid letting third parties use a key, so there is no platform key: each workspace enters its own. |
+| Google | `gmail.search_messages`, `gmail.get_message` | The platform's OAuth app (client ID and secret), set on the Google integration page; workspaces connect accounts. |
 
-## Storage (Node only)
+## Storage (Node)
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `GORI_STORAGE` | No | `sqlite` or `postgres`. Unset means no store is opened and `/ready` always reports ready. Any other value fails startup. |
+| `GORI_STORAGE` | Yes | `sqlite` or `postgres`. Unset or any other value fails startup (`GORI_STORAGE is required (sqlite or postgres)`). |
 | `GORI_SQLITE_PATH` | With `sqlite` | Database file path. The parent directory must exist and be writable. WAL mode creates `-wal` and `-shm` siblings. |
 | `DATABASE_URL` | No | PostgreSQL connection string, for example `postgresql://user:password@host:5432/gori`. Takes precedence over `PG*`. |
 | `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE` | No | Standard libpq variables read by the `pg` driver when `DATABASE_URL` is unset. Compose sets these. |
@@ -46,9 +47,9 @@ The pool uses a 10 second connection timeout and at most 10 connections. The dat
 
 ## Cloudflare Workers
 
-Set `GORI_API_KEY`, `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`, `KAKAO_REST_API_KEY`, `OPENDART_API_KEY`, `GORI_ENCRYPTION_KEYS`, `GORI_ADMIN_KEY` and, for OAuth, `GORI_PUBLIC_URL` with `npx wrangler secret put` (`GORI_DEFAULT_MONTHLY_CALLS`, `GORI_RATE_LIMITS`, `GORI_RETENTION_DAYS` and `GORI_MCP_ALLOWED_ORIGINS` may be plain `vars`). For local development put them in an ignored `.dev.vars` file.
+Set `GORI_API_KEY`, `GORI_ENCRYPTION_KEYS`, `GORI_ADMIN_KEY` and, for OAuth, `GORI_PUBLIC_URL` with `npx wrangler secret put` (`GORI_DEFAULT_MONTHLY_CALLS`, `GORI_RATE_LIMITS`, `GORI_RETENTION_DAYS` and `GORI_MCP_ALLOWED_ORIGINS` may be plain `vars`). For local development put them in an ignored `.dev.vars` file.
 
-Storage is the D1 binding `DB` in `wrangler.jsonc`, with `migrations_dir` pointing at `packages/storage/migrations`; replace the placeholder `database_id` with your own. With the binding, `GORI_ENCRYPTION_KEYS` is required. Without it, the Worker is stateless and accepts the operator key only. The dashboard comes from the `ASSETS` binding (`apps/dashboard/public`) and is served only when storage and `GORI_ADMIN_KEY` are set. The Worker checks its configuration on the first request in each isolate; if anything is invalid, every request answers 503 `service_not_configured` and the log names the variable, never its value. `GORI_STORAGE`, `GORI_SQLITE_PATH`, the PostgreSQL variables and `PORT` do not apply to the Worker.
+Storage is the D1 binding `DB` in `wrangler.jsonc`, with `migrations_dir` pointing at `packages/storage/migrations`; replace the placeholder `database_id` with your own. The binding and `GORI_ENCRYPTION_KEYS` are required: without either, every request answers 503 `service_not_configured` and the log names what is missing. The dashboard comes from the `ASSETS` binding (`apps/dashboard/public`) and is served when `GORI_ADMIN_KEY` is set. The Worker checks its configuration on the first request in each isolate; if anything is invalid, every request answers 503 `service_not_configured` and the log names the variable, never its value. `GORI_STORAGE`, `GORI_SQLITE_PATH`, the PostgreSQL variables and `PORT` do not apply to the Worker.
 
 ## Tests
 

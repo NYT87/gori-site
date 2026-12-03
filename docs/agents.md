@@ -89,6 +89,7 @@ Gori errors are stable codes; return them to the model as the tool result so it 
 | `connection_required` | Name a connection from the returned labels (`list_connections` over MCP, `GET /v1/connections` over HTTP), or ask a human to connect an account. |
 | `connection_pending` | The person has not finished approving that connection yet. Wait for them, then retry. |
 | `connection_not_found`, `connection_scope_missing`, `connection_expired` | Pick a different connection, or ask a human to reconnect the account in the dashboard. |
+| `integration_not_enabled` (403) | The workspace may not use that integration (switched off or not on its plan). Tell the user to ask their Gori admin; retrying won't help. |
 | `tool_not_allowed` (403) | This key may not call that tool (or use connections). Tell the user; retrying won't help. |
 | `rate_limited` (429) | Too many calls to that provider this minute. Wait the `Retry-After` seconds (MCP: the wait in the message), then retry once. |
 | `no_data` (404) | The provider found nothing for that request, for example an unknown `corp_code`. Change the arguments (search first to find the code); retrying unchanged won't help. |
@@ -109,9 +110,9 @@ See the [HTTP API](api.md) for every route, limit, and error code.
 
 ## MCP server
 
-Gori serves the Model Context Protocol at `https://<your-gori>/mcp` on both the Docker and Cloudflare Workers deployments. It uses the Streamable HTTP transport, stateless, with the same `Authorization: Bearer <key>` as the HTTP API: an operator key or a workspace key. See [HTTP API: MCP](api.md#mcp) for the protocol details. A key created with a scope shows its agent only the tools it may call.
+Gori serves the Model Context Protocol at `https://<your-gori>/mcp` on both the Docker and Cloudflare Workers deployments. It uses the Streamable HTTP transport, stateless, with the same `Authorization: Bearer <key>` as the HTTP API: an operator key or a workspace key. See [HTTP API: MCP](api.md#mcp) for the protocol details. An agent sees only the tools of integrations its workspace may use, narrowed further by a key's scope.
 
-- Lists every catalog tool with underscore names (`naver_search_news`, `kakao_search_places`, `gmail_search_messages`, `gmail_get_message`, `dart_list_disclosures`, `dart_get_company`), an English summary, and the original input schema, plus `list_connections`, which returns the accounts connected to the workspace.
+- Lists the catalog tools the caller may use, with underscore names (`naver_search_news`, `kakao_search_places`, `gmail_search_messages`, `gmail_get_message`, `dart_list_disclosures`, `dart_get_company`), an English summary, and the original input schema, plus `list_connections`, which returns the accounts connected to the workspace.
 - Tools that act on a connected account (Gmail) take an optional `connection` argument naming one of those accounts; with several connected and none named, the error lists the labels so the model can pick one. See [OAuth connections](api.md#oauth-connections).
 - Returns provider data as structured content, and Gori error codes as tool errors the model can read and act on (for example `provider_not_connected: this workspace has no naver credentials. Ask the Gori operator to add them.`).
 - Records MCP calls in usage history next to HTTP executions, marked with the channel `mcp`.
