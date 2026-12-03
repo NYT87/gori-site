@@ -92,14 +92,14 @@ export async function build(outDir = join(repoRoot, '_site')) {
     </div>
   </div>
 </section>`;
-  await write('docs/index.html', layout({ title: 'Docs', description: 'Gori documentation: API, configuration, operations, and development.', root: '../', page: 'docs', body: indexBody, path: 'docs/' }));
+  await write('docs/index.html', layout({ title: 'Documentation', description: 'Gori documentation: API, configuration, operations, and development.', root: '../', page: 'docs', body: indexBody, path: 'docs/' }));
 
   // 404 (GitHub Pages serves it for unknown paths; absolute links because the depth is unknown)
   const notFound = `<section class="page-hero"><div class="ds-container">
   <div class="eyebrow">404</div>
   <h1>This page isn't here.</h1>
-  <p class="lede">The link may be old, or the page moved. Try the homepage or the docs.</p>
-  <div class="ctas"><a class="ds-btn ds-btn--primary ds-btn--lg" href="/gori-site/">Gori home</a><a class="ds-btn ds-btn--secondary ds-btn--lg" href="/gori-site/docs/">Docs</a></div>
+  <p class="lede">The link may be old, or the page moved. Try the homepage or the documentation.</p>
+  <div class="ctas"><a class="ds-btn ds-btn--primary ds-btn--lg" href="/gori-site/">Gori home</a><a class="ds-btn ds-btn--secondary ds-btn--lg" href="/gori-site/docs/">Documentation</a></div>
 </div></section>`;
   await write('404.html', layout({ title: 'Not found', description: 'Page not found.', root: '/gori-site/', page: '404', body: notFound, path: '404.html' }));
 

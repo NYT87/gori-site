@@ -6,6 +6,7 @@
     'launch.status': '출시 준비 중',
 
     'skip': '본문으로 건너뛰기',
+    'footer.product': '제품', 'footer.legal': '약관',
     'nav.how': '작동 방식', 'nav.providers': '제공자', 'nav.pricing': '요금', 'nav.docs': '문서', 'nav.privacy': '개인정보', 'nav.terms': '이용약관', 'nav.refunds': '환불 정책', 'nav.cloudPrivacy': '클라우드 개인정보',
     'privacy.eyebrow': '개인정보 처리방침',
     'privacy.title': '이 사이트는 여러분에 대한 정보를 수집하지 않습니다.',

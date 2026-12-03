@@ -167,12 +167,19 @@ test('links are not underlined anywhere in the stylesheet', async () => {
   assert.match(css, /\.ds-header__link\[aria-current='page'\] \{[^}]*background: var\(--bg-sunken\); text-decoration: none;/);
 });
 
-test('the footer centres the copyright and has no email link', () => {
-  const html = layout({ title: 'T', description: 'd', root: '', page: 'home', body: '', path: '' });
-  const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
-  assert.match(footer, /<p class="ds-footer__credit">© 2026 <a [^>]*>NYT87<\/a> · <a [^>]*privacy\.html[^>]*>Privacy<\/a> · <a [^>]*terms\.html[^>]*>Terms<\/a> · <a [^>]*refunds\.html[^>]*>Refunds<\/a> · <a [^>]*cloud-privacy\.html[^>]*>Cloud privacy<\/a><\/p>/);
-  assert.doesNotMatch(footer, /mailto:/);
-  assert.doesNotMatch(footer, /ds-footer__row|Coming soon/);
+test('pages get the footer with link columns, docs pages the footer bar, both without an email link', () => {
+  const cut = (html) => html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+  const site = cut(layout({ title: 'T', description: 'd', root: '', page: 'home', body: '', path: '' }));
+  assert.match(site, /class="ds-footer__links"/);
+  assert.match(site, /<h2 class="ds-footer__heading" id="footer-legal" data-i18n="footer.legal">Legal<\/h2>/);
+  for (const f of ['privacy', 'terms', 'refunds', 'cloud-privacy']) assert.match(site, new RegExp(`href="${f}\\.html"`));
+  assert.match(site, /<p class="ds-footer__credit">© 2026 Gori from <a [^>]*href="https:\/\/nyt87\.github\.io"[^>]*>nyt87<\/a><\/p>/);
+  const docs = cut(layout({ title: 'T', description: 'd', root: '../', page: 'docs', body: '', path: 'docs/' }));
+  assert.match(docs, /class="ds-container ds-footer__bar"/);
+  assert.match(docs, /href="\.\.\/terms\.html"/);
+  assert.match(docs, /© 2026 Gori from/);
+  assert.doesNotMatch(docs, /ds-footer__links/);
+  for (const f of [site, docs]) assert.doesNotMatch(f, /mailto:|Coming soon/);
 });
 
 test('the support plan offers an Email us button instead of showing the address', () => {

@@ -43,15 +43,7 @@ section { padding-block: 88px; border-top: 1px solid var(--border); }
 .ds-brand { font-size: 19px; font-weight: 600; letter-spacing: 0; }
 .ds-brand .ko { font-family: "IBM Plex Sans KR", var(--font-sans); font-weight: 400; color: var(--fg-muted); }
 .ds-footer { margin-top: 0; }
-/* One line: brand on the left, copyright centred. Stacks on narrow screens. */
-.ds-footer .ds-footer__top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; padding-block: 40px; }
-.ds-footer .ds-brand { font-size: 16px; min-height: 0; justify-self: start; }
-.ds-footer .ds-footer__credit { justify-self: center; text-align: center; }
-@media (max-width: 720px) {
-  .ds-footer .ds-footer__top { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .ds-footer .ds-footer__credit { justify-self: start; text-align: left; }
-}
-.ds-footer .ds-footer__link { min-height: 0; color: var(--fg-muted); }
+.ds-footer .ds-footer__link { color: var(--fg-muted); }
 .ds-footer .ds-footer__link:hover { color: var(--fg); text-decoration: none; }
 .ds-btn svg { width: 18px; height: 18px; }
 /* Safe-area cover */
@@ -265,3 +257,6 @@ html:not([lang="ko"]) .ko-only { display: none; }
 .brand-banner svg { width: clamp(80px, 17vw, 200px); flex-shrink: 0; }
 @media (max-width: 480px) { .brand-banner { gap: 16px; padding: 20px; } .brand-banner svg { width: 64px; } }
 
+/* The footer's link columns sit together on the right, not spread across it; on phones they start at the left. */
+.ds-footer__links { grid-template-columns: repeat(auto-fit, minmax(9rem, max-content)); justify-content: end; column-gap: var(--space-7); }
+@media (max-width: 40rem) { .ds-footer__links { justify-content: start; } }

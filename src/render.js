@@ -131,13 +131,52 @@ export function pricingCards(root) {
 </div>`;
 }
 
+/** Docs pages get the one-line footer bar; every other page the footer with link columns. */
+function footer(root, page) {
+  const link = (href, key, label) => `<a class="ds-footer__link" href="${root}${href}" data-i18n="${key}">${label}</a>`;
+  const legal = [
+    ['privacy.html', 'nav.privacy', 'Privacy'],
+    ['terms.html', 'nav.terms', 'Terms'],
+    ['refunds.html', 'nav.refunds', 'Refunds'],
+    ['cloud-privacy.html', 'nav.cloudPrivacy', 'Cloud privacy'],
+  ];
+  const credit = `<p class="ds-footer__credit">© 2026 Gori from <a class="ds-footer__link ds-footer__link--inline" href="${COMPANY_URL}">nyt87</a></p>`;
+  const mark = `<span class="ds-brand__mark" aria-hidden="true"><img src="${root}assets/favicon.svg" alt="" width="28" height="28"></span>`;
+  if (page === 'docs') {
+    return `<footer class="ds-footer">
+  <div class="ds-container ds-footer__bar">
+    <a class="ds-brand" href="${root}index.html" aria-label="Gori home">${mark}</a>
+    <nav class="ds-footer__row" aria-label="Legal">${legal.map((l) => link(...l)).join('')}${credit}</nav>
+  </div>
+</footer>`;
+  }
+  const col = (id, key, title, links) => `<nav class="ds-footer__col" aria-labelledby="footer-${id}"><h2 class="ds-footer__heading" id="footer-${id}" data-i18n="${key}">${title}</h2><ul>${links.map((l) => `<li>${link(...l)}</li>`).join('')}</ul></nav>`;
+  return `<footer class="ds-footer">
+  <div class="ds-container">
+    <div class="ds-footer__top">
+      <div class="ds-footer__brand"><a class="ds-brand" href="${root}index.html">${mark}<span class="ds-brand__name">Gori <span class="ko" lang="ko">고리</span></span></a></div>
+      <div class="ds-footer__links">
+        ${col('product', 'footer.product', 'Product', [
+          ['agents.html', 'nav.agents', 'Agents'],
+          ['index.html#how', 'nav.how', 'How it works'],
+          ['pricing.html', 'nav.pricing', 'Pricing'],
+          ['docs/index.html', 'nav.docs', 'Documentation'],
+        ])}
+        ${col('legal', 'footer.legal', 'Legal', legal)}
+      </div>
+    </div>
+    <div class="ds-footer__bottom">${credit}</div>
+  </div>
+</footer>`;
+}
+
 /** Full HTML document around a page body. `root` is the relative path back to the site root ('' or '../'). */
 export function layout({ title, description, root, page, body, path }) {
   const nav = [
     ['agents.html', 'nav.agents', 'Agents', 'agents'],
     ['index.html#how', 'nav.how', 'How it works', null],
     ['pricing.html', 'nav.pricing', 'Pricing', 'pricing'],
-    ['docs/index.html', 'nav.docs', 'Docs', 'docs'],
+    ['docs/index.html', 'nav.docs', 'Documentation', 'docs'],
   ].map(([href, key, label, id]) => `<a class="ds-header__link" href="${root}${href}" data-i18n="${key}"${page === id ? ' aria-current="page"' : ''}>${label}</a>`).join('')
     + `<a class="ds-header__link" href="${REPO}">GitHub</a>`;
   const fullTitle = page === 'home' ? 'Gori — Korean services, connected to your agents' : `${title} · Gori`;
@@ -187,12 +226,7 @@ export function layout({ title, description, root, page, body, path }) {
 <div class="release-notice ds-container" role="note" data-i18n="release.notice">Coming soon — Gori is in private development. Explore the preview below; the repository and public release are not available yet.</div>
 ${body}
 </main>
-<footer class="ds-footer">
-  <div class="ds-container ds-footer__top">
-    <a class="ds-brand" href="${root}index.html" aria-label="Gori home"><span class="ds-brand__name">Gori <span class="ko" lang="ko">고리</span></span></a>
-    <p class="ds-footer__credit">© 2026 <a class="ds-footer__link ds-footer__link--inline" href="${COMPANY_URL}">NYT87</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}privacy.html" data-i18n="nav.privacy">Privacy</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}terms.html" data-i18n="nav.terms">Terms</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}refunds.html" data-i18n="nav.refunds">Refunds</a> · <a class="ds-footer__link ds-footer__link--inline" href="${root}cloud-privacy.html" data-i18n="nav.cloudPrivacy">Cloud privacy</a></p>
-  </div>
-</footer>
+${footer(root, page)}
 <div class="ds-sr-only" id="announce" role="status" aria-live="polite"></div>
 <script type="module" src="${root}assets/menu.js"></script>
 <script src="${root}assets/client.js" defer></script>
