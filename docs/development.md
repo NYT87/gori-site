@@ -32,7 +32,7 @@ Shared packages never import application code. Applications import packages only
 | `packages/core/test` | Routing, auth, validation, provider calls with a fake `fetch`, error redaction | Nothing |
 | `apps/worker/test` | Worker on a D1 double: admin, workspace keys, quotas, executions, fail-closed setup, `/ready`, dashboard assets, and that nothing it imports uses `node:` modules | Nothing |
 | `apps/dashboard/test` | Router, API client, i18n catalogs (en and ko have identical keys, every `t('…')` key exists), the no-`innerHTML` scan, the vendored design-system manifest, and every view against a fake admin API with `jsdom` (a dev-only dependency) | Nothing |
-| `apps/server/test/static.test.js` | The `/dashboard` static handler: content types, security headers, ETags, path-traversal attempts, symlinks, and that it is off without the admin key | Nothing |
+| `apps/server/test/static.test.js` | The `/admin` static handler: content types, security headers, ETags, path-traversal attempts, symlinks, and that it is off without the admin key | Nothing |
 | `packages/storage/test/storage.test.js` | Real SQLite persistence, D1 contract double, migration loader, `openStore` selection | Nothing |
 | `packages/storage/test/postgres.test.js` | Placeholder translation, migration transaction and rollback with a mock pool | Nothing |
 | `packages/storage/test/postgres.integration.test.js` | Live migrations and persistence | `GORI_TEST_POSTGRES_URL` |

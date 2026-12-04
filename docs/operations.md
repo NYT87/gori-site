@@ -113,7 +113,7 @@ Tokens are encrypted like workspace credentials and refresh automatically; if th
 
 ## Dashboard
 
-The operator dashboard is a set of static files served by the Node server at `/dashboard/`, on the same port as the API, and only when the admin API is enabled (`GORI_ADMIN_KEY` set); otherwise every `/dashboard` path answers 404. Signing in asks for the admin key, which the browser keeps in `sessionStorage` for the life of the tab and sends only as a bearer token to `/v1/admin`. Signing out or closing the tab discards it. There is no throttling of failed sign-ins (the key is at least 32 characters): put request limiting in front of the server on public networks, as for the admin API.
+The operator dashboard is a set of static files served by the Node server at `/admin/`, on the same port as the API, and only when the admin API is enabled (`GORI_ADMIN_KEY` set); otherwise every `/admin` path answers 404. `/dashboard` is kept free for a future user-facing dashboard. Signing in asks for the admin key, which the browser keeps in `sessionStorage` for the life of the tab and sends only as a bearer token to `/v1/admin`. Signing out or closing the tab discards it. There is no throttling of failed sign-ins (the key is at least 32 characters): put request limiting in front of the server on public networks, as for the admin API.
 
 Every dashboard response carries `Content-Security-Policy` (`default-src 'none'`, scripts, styles, images and connections only from the same origin, no framing), `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. If a reverse proxy strips or replaces these headers, the dashboard still works but loses that protection.
 
